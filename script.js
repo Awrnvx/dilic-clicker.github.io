@@ -124,7 +124,7 @@ class ClickerGame {
             'wheel_dragon_skin': { name: 'Колесный дракон', price: 0, image: 'https://static.wikia.nocookie.net/59310fd4-7c46-4895-930e-6cea7982a142/scale-to-width/755', description: 'Особенный скин дракона (×250)', multiplier: 250, limited: true },
             'uragan_dragon_top3': { name: 'ДИЛИК КОРОЛЬ', price: 0, image: 'https://i.pinimg.com/736x/d3/9b/60/d39b60c70e6abbaf059e4fb5131612e8.jpg', description: '+145 множитель!', multiplier: 145, limited: true },
             'uragan_holo_top10': { name: 'ДИЛИК ЛОРД', price: 0, image: 'https://i.pinimg.com/originals/6b/0c/79/6b0c79aaba43d9d2e3f2e59c98ed98b8.jpg?nii=t', description: '+100 множитель!', multiplier: 100, limited: true },
-            'uragan_banana_top50': { name: 'ДИЛИК МАСТЕР', price: 0, image: 'https://thumbs.dreamstime.com/b/старый-колдун-символ-мастера-рисунков-пикселов-иллюстрация-вектора-242507131.jpg?w=768', description: '+55 множитель!', multiplier: 55, limited: true },
+            'uragan_banana_top50': { name: 'ДИЛИК МАСТЕР', price: 0, image: 'https://masterpiecer-images.s3.yandex.net/89d09a32947511eebe38e6d39d9a42a4:upscaled', description: '+55 множитель!', multiplier: 55, limited: true },
             'uragan_cursor_top100': { name: 'ДИЛИК', price: 0, image: 'https://th.bing.com/th/id/R.5493d8d74a695b06470e70593ca7419c?rik=gB7Dii9D3EP3YQ&pid=ImgRaw&r=0', description: '+15 множитель!', multiplier: 15, limited: true },
             // Скин-призрак из колеса. Картинка — SVG прямо в коде (data URI):
             'wheel_ghost_skin': { name: 'ПРИЗРАК КОЛЕСА', price: 0, image: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect width="120" height="120" rx="26" fill="#101024"/><circle cx="60" cy="60" r="42" fill="#1c1c38" stroke="#f5f5ff" stroke-width="3"/><text x="60" y="82" font-size="56" text-anchor="middle">👻</text></svg>'), description: 'Скин призрака из колеса (×35)', multiplier: 35, limited: true },
@@ -139,7 +139,7 @@ class ClickerGame {
         this.skinColors = {
             'uragan_dragon_top3':   { accent: '#2f9bff', glow: 'rgba(47, 155, 255, 0.55)',  tint: 'rgba(47, 155, 255, 0.12)' },
             'uragan_holo_top10':    { accent: '#00ffff', glow: 'rgba(0, 255, 255, 0.45)',   tint: 'rgba(0, 255, 255, 0.10)' },
-            'uragan_banana_top50':  { accent: '#ffd700', glow: 'rgba(255, 215, 0, 0.40)',   tint: 'rgba(255, 215, 0, 0.10)' },
+            'uragan_banana_top50':  { accent: '#ff1744', glow: 'rgba(255, 23, 68, 0.60)',   tint: 'rgba(255, 23, 68, 0.12)' },
             'uragan_cursor_top100': { accent: '#c0c0c0', glow: 'rgba(192, 192, 192, 0.40)', tint: 'rgba(192, 192, 192, 0.08)' },
             'wheel_dragon_skin':    { accent: '#a855f7', glow: 'rgba(168, 85, 247, 0.60)',  tint: 'rgba(168, 85, 247, 0.12)' },
             'wheel_ghost_skin':     { accent: '#f5f5ff', glow: 'rgba(245, 245, 255, 0.65)', tint: 'rgba(245, 245, 255, 0.12)' },
@@ -1698,6 +1698,7 @@ class ClickerGame {
         if (eventsList) eventsList.style.display = 'block';
         if (halloweenContent) halloweenContent.style.display = 'none';
         if (wheelContent) wheelContent.style.display = 'none';
+        if (this.wheel) this.wheel.stopSkipTicker();
     }
     
     // Хэллоуин-ивент: только копилка и таблица лидеров.
@@ -1708,6 +1709,7 @@ class ClickerGame {
         if (eventsList) eventsList.style.display = 'none';
         if (halloweenContent) halloweenContent.style.display = 'block';
         if (wheelContent) wheelContent.style.display = 'none';
+        if (this.wheel) this.wheel.stopSkipTicker();
         this.updateHalloweenUI();
         this.renderHalloweenRewards();
         this.updateHalloweenTop();
@@ -1721,6 +1723,12 @@ class ClickerGame {
         if (halloweenContent) halloweenContent.style.display = 'none';
         if (wheelContent) wheelContent.style.display = 'block';
         if (!this.wheel) this.wheel = new WheelOfFortune(this);
+        // Если обнова переключилась, пока колесо было закрыто — обновим тему
+        // и перерисуем колесо по новому набору секторов.
+        this.wheel.applyUpdateTheme();
+        // Проверяем, не истёк ли купленный пропуск
+        this.wheel.updateSkipBtn();
+        this.wheel.startSkipTicker();
     }
     
     initEventsPage() {
@@ -3782,13 +3790,16 @@ class WheelOfFortune {
         this.game = game;
         // Хэллоуинская палитра секторов: тыква, ведьмин яд, ночь, кровь, слизь, проклятие.
         // Два скиновых сектора: старый дракон (x250) и новый призрак (x35).
+        // hwOnly: true — сектор принадлежит обнове. Пока обнова не включена,
+        // такой сектор не рисуется, не участвует в выборе приза и скрыт в
+        // описании шансов. Остальные сектора живут всегда.
         this.PRIZES = [
             { name: '2500 МОНЕТ', value: 2500, type: 'money', prob: 50, color: '#5a2d0c' },
             { name: '5500 МОНЕТ', value: 5500, type: 'money', prob: 35, color: '#ff8c1a' },
             { name: '8500 МОНЕТ', value: 8500, type: 'money', prob: 25, color: '#7a2ecc' },
             { name: '11500 МОНЕТ', value: 11500, type: 'money', prob: 15, color: '#8b0000' },
             { name: '5000 ДИЛИКОВ', value: 5000, type: 'dilicks', prob: 5, color: '#4a1a6b' },
-            { name: 'ПРИЗРАК x35', value: 'ghost', type: 'skin_ghost', prob: 4.5, color: '#f5f5ff' },
+            { name: 'ПРИЗРАК x35', value: 'ghost', type: 'skin_ghost', prob: 4.5, color: '#f5f5ff', hwOnly: true },
             { name: 'ОСОБЕННЫЙ СКИН', value: 'skin', type: 'skin', prob: 2.5, color: '#c86bff' }
         ];
         this.SPIN_COST = 2500;
@@ -3800,12 +3811,27 @@ class WheelOfFortune {
         
         this.SKIN_ID = 'wheel_dragon_skin';
         this.GHOST_SKIN_ID = 'wheel_ghost_skin';
+        // Пропуск анимации — платная функция: 25 000 диликов на 30 дней.
+        this.SKIP_COST = 25000;
+        this.SKIP_DURATION = 30 * 24 * 60 * 60 * 1000;
         this.rotation = 0;
         this.isSpinning = false;
         this.spinVelocity = 0;
         this.spinDeceleration = 0.985;
         this.spinActive = false;
         this.animationFrame = null;
+        // Снапшот набора секторов на время крутки
+        this._spinPrizes = null;
+        // Включена ли сейчас обнова с хэллоуином
+        this.updateOn = document.body.classList.contains('update-hw-on');
+        // Кэш текущего набора секторов (индексирован по состоянию обновы)
+        this._activePrizes = null;
+        this._activePrizesFor = -1;
+        // Кэш суммы шансов (индексирован по объекту-набору секторов)
+        this._prizeTotal = null;
+        this._prizeTotalFor = null;
+        // Тема переключена во время крутки — дорисовать после остановки
+        this._themeDirty = false;
         this.init();
     }
     init() {
@@ -3813,14 +3839,133 @@ class WheelOfFortune {
         if (this.canvas) this.ctx = this.canvas.getContext('2d');
         this.spinBtn = document.getElementById('wheelSpinBtn');
         this.skipBtn = document.getElementById('wheelSkipBtn');
+        this.skipBuyBtn = document.getElementById('wheelSkipBuyBtn');
+        this.skipInfo = document.getElementById('wheelSkipInfo');
+        this.skipTimer = document.getElementById('wheelSkipTimer');
         this.balanceSpan = document.getElementById('wheelBalance');
         this.resultDisplay = document.getElementById('wheelResultDisplay');
         this.costSpan = document.getElementById('wheelSpinCost');
         this.modal = document.getElementById('skinModal');
+        this._skipTickInterval = null;
         this.setupEventListeners();
+        // Обнова может включиться/выключиться, когда колесо уже открыто,
+        // поэтому следим за её состоянием и перестраиваем колесо на лету.
+        window.addEventListener('update-theme-changed', () => this.applyUpdateTheme());
+        this.applyUpdateTheme();
+        this.updateSkipBtn();
+        this.startSkipTicker();
         if (this.ctx) this.drawWheel();
         this.updateSpinCost();
+        this.updateSpinCost();
     }
+
+    // Включена ли сейчас обнова с хэллоуином. Пока /updateState.activeId пуст,
+    // обнова выключена: призрачный сектор не рисуется и не может выпасть.
+    isHalloweenOn() {
+        return document.body.classList.contains('update-hw-on');
+    }
+
+    // Сектора, доступные в текущем состоянии обновы. Массив держим один на
+    // состояние: по нему кэшируется сумма шансов и он же замораживается на
+    // время крутки.
+    getActivePrizes() {
+        const on = this.isHalloweenOn();
+        if (this._activePrizesFor !== on) {
+            this._activePrizes = this.PRIZES.filter((p) => !p.hwOnly || on);
+            this._activePrizesFor = on;
+        }
+        return this._activePrizes;
+    }
+
+    // Набор секторов, по которому колесо рисуется и считает результат прямо
+    // сейчас. На время крутки список замораживается: обнова может
+    // переключиться под летящим указателем, и тогда сектора уехали бы, а
+    // выпавший приз перестал бы совпадать с картинкой.
+    currentPrizes() {
+        if (this.isSpinning && this._spinPrizes) return this._spinPrizes;
+        return this.getActivePrizes();
+    }
+
+    // Одевает карточку колеса в тему обновы либо в спокойную золотую тему
+    // (как экран техработ) и меняет тексты с тыкв/призраков на нейтральные.
+    applyUpdateTheme() {
+        const on = this.isHalloweenOn();
+        const card = document.getElementById('wheelCard');
+        if (card) {
+            card.classList.toggle('halloween-wheel', on);
+            card.classList.toggle('legacy-wheel', !on);
+        }
+        const scope = card || document;
+        scope.querySelectorAll('[data-hw]').forEach((el) => {
+            el.textContent = on ? el.getAttribute('data-hw') : el.getAttribute('data-legacy');
+        });
+        // Призы и сумма шансов пересчитаются сами по new-состоянию.
+        // Перерисовываем, только если колесо сейчас не крутится.
+        if (this.isSpinning) { this._themeDirty = true; return; }
+        if (this.ctx) this.drawWheel();
+    }
+    // Обновляю надпись с остатком раз в минуту. Тикер нужен только пока
+    // колесо открыто, поэтому при уходе со страницы его останавливаем.
+    startSkipTicker() {
+        if (this._skipTickInterval) clearInterval(this._skipTickInterval);
+        this._skipTickInterval = setInterval(() => {
+            if (this.skipActive()) this.updateSkipBtn();
+        }, 60000);
+    }
+    stopSkipTicker() {
+        if (this._skipTickInterval) { clearInterval(this._skipTickInterval); this._skipTickInterval = null; }
+    }
+
+    // Активен ли пропуск анимации (покупка ещё не истекла)
+    skipActive() {
+        const skipUntil = this.game.userData.wheelSkipUntil;
+        if (!skipUntil) return false;
+        if (Date.now() >= skipUntil) {
+            this.game.userData.wheelSkipUntil = null;
+            this.game.saveGame(true);
+            return false;
+        }
+        return true;
+    }
+
+    // Сколько осталось до конца пропуска. Формат: «29д 13ч», «13ч 40м» или «40м».
+    skipRemainingLabel() {
+        const skipUntil = this.game.userData.wheelSkipUntil;
+        if (!skipUntil) return '';
+        const remaining = Math.max(0, skipUntil - Date.now());
+        const days = Math.floor(remaining / (24 * 60 * 60 * 1000));
+        const hours = Math.floor((remaining % (24 * 60 * 60 * 1000)) / (60 * 60 * 1000));
+        const minutes = Math.floor((remaining % (60 * 60 * 1000)) / (60 * 1000));
+        if (days > 0) return `${days}д ${hours}ч`;
+        if (hours > 0) return `${hours}ч ${minutes}м`;
+        return `${minutes}м`;
+    }
+
+    // Кнопка СКИП видна только во время крутки. Остаток подписки показываем
+    // в info-строке всегда, пока скип активен.
+    updateSkipBtn() {
+        const active = this.skipActive();
+        if (this.skipBtn) this.skipBtn.style.display = (active && this.isSpinning) ? 'inline-block' : 'none';
+        if (this.skipBuyBtn) this.skipBuyBtn.style.display = (!active && !this.isSpinning) ? 'inline-block' : 'none';
+        if (this.skipInfo) this.skipInfo.style.display = active ? 'flex' : 'none';
+        if (this.skipTimer && active) this.skipTimer.textContent = this.skipRemainingLabel();
+    }
+
+    buySkip() {
+        if (this.skipActive()) return;
+        if (this.game.userData.dilicks < this.SKIP_COST) {
+            this.game.showToast(`❌ Недостаточно диликов! Нужно: ${this.SKIP_COST.toLocaleString()} ${this.game.getDilicksIcon()}`, 'error');
+            return;
+        }
+        this.game.userData.dilicks -= this.SKIP_COST;
+        this.game.userData.wheelSkipUntil = Date.now() + this.SKIP_DURATION;
+        this.balanceSpan.textContent = this.game.userData.dilicks.toLocaleString();
+        this.game.updateUI();
+        this.game.saveGame(true);
+        this.updateSkipBtn();
+        this.game.showToast(`🔓 СКИП АКТИВИРОВАН НА МЕСЯЦ!`, 'success');
+    }
+
     updateSpinCost() {
         firebase.database().ref('events/wheelEvent').once('value', (snap) => {
             const data = snap.val();
@@ -3830,6 +3975,7 @@ class WheelOfFortune {
     setupEventListeners() {
         if (this.spinBtn) this.spinBtn.addEventListener('click', () => this.spin());
         if (this.skipBtn) this.skipBtn.addEventListener('click', () => this.skipSpin());
+        if (this.skipBuyBtn) this.skipBuyBtn.addEventListener('click', () => this.buySkip());
         // Просмотр скинов-призов: кнопка с data-skin-modal открывает модалку с этим id.
         document.querySelectorAll('[data-skin-modal]').forEach((btn) => {
             btn.addEventListener('click', () => {
@@ -3852,14 +3998,18 @@ class WheelOfFortune {
         document.querySelectorAll('.wheel-skin-modal').forEach((m) => { m.style.display = 'none'; });
     }
 
-    // Сумма вероятностей призов. Она НЕ равна 100 (сейчас 132.5), поэтому
-    // делить на 100 нельзя: сектора занимали 477° вместо 360°, часть колеса
-    // рисовалась дважды, и выпадал не тот приз, на который показывает указатель.
-    // Делим на сумму — круг заполняется ровно, а отношения между призами
-    // сохраняются, то есть шансы не меняются.
+    // Сумма вероятностей ДОСТУПНЫХ призов. Она НЕ равна 100 (137 с призраком,
+    // 132.5 без), поэтому делить на 100 нельзя: сектора занимали 477° вместо
+    // 360°, часть колеса рисовалась дважды, и выпадал не тот приз, на который
+    // показывает указатель. Делим на сумму — круг заполняется ровно, а
+    // отношения между призами сохраняются, то есть шансы не меняются.
     getPrizeTotal() {
-        if (!this._prizeTotal) {
-            this._prizeTotal = this.PRIZES.reduce((sum, p) => sum + (Number(p.prob) || 0), 0) || 100;
+        const prizes = this.currentPrizes();
+        // Кэш держим привязанным к конкретному набору секторов: при смене
+        // обновы или во время крутки массив другой — считаем заново.
+        if (this._prizeTotalFor !== prizes) {
+            this._prizeTotal = prizes.reduce((sum, p) => sum + (Number(p.prob) || 0), 0) || 100;
+            this._prizeTotalFor = prizes;
         }
         return this._prizeTotal;
     }
@@ -3878,8 +4028,9 @@ class WheelOfFortune {
         const r = Math.min(w, h) * 0.48;
         this.ctx.clearRect(0, 0, w, h);
         let startAngle = this.rotation - Math.PI / 2;
-        for (let i = 0; i < this.PRIZES.length; i++) {
-            const prize = this.PRIZES[i];
+        const prizes = this.currentPrizes();
+        for (let i = 0; i < prizes.length; i++) {
+            const prize = prizes[i];
             const sliceAngle = this.getPrizeShare(prize) * 2 * Math.PI;
             const endAngle = startAngle + sliceAngle;
             this.ctx.beginPath();
@@ -3922,13 +4073,16 @@ class WheelOfFortune {
         this.balanceSpan.textContent = this.game.userData.dilicks.toLocaleString();
         this.game.updateUI();
         this.game.saveGame();
+        // Замораживаем набор секторов до конца анимации: если обнову
+        // переключат во время крутки, сектора не уедут из-под указателя.
+        this._spinPrizes = this.getActivePrizes();
         this.spinVelocity = 0.45 + Math.random() * 0.3;
         this.spinDeceleration = 0.982 + (Math.random() * 0.01);
         this.spinActive = true;
         this.isSpinning = true;
         this._skipRequested = false;
         this.spinBtn.disabled = true;
-        if (this.skipBtn) this.skipBtn.style.display = 'inline-block';
+        this.updateSkipBtn();
         // Анимация кручения самой карточки
         const wrapper = this.canvas && this.canvas.closest('.wheel-wrapper');
         if (wrapper) wrapper.classList.add('spinning');
@@ -3952,11 +4106,13 @@ class WheelOfFortune {
 
         if (this.spinVelocity < 0.002) {
             this.spinActive = false;
-            this.isSpinning = false;
             this.spinBtn.disabled = false;
-            if (this.skipBtn) this.skipBtn.style.display = 'none';
             const wrapper = this.canvas && this.canvas.closest('.wheel-wrapper');
             if (wrapper) wrapper.classList.remove('spinning');
+            // isSpinning ещё true, поэтому currentPrizes() отдаёт тот самый
+            // снапшот, по которому колесо рисовалось всю крутку. Результат
+            // считаем по нему же — иначе приз разъедется с картинкой.
+            const prizes = this.currentPrizes();
             // Определяем, на каком секторе остановился указатель.
             // Здесь было ДВЕ ошибки, из-за которых выпадал не тот приз:
             //  1) деление на 100, хотя сумма вероятностей 132.5 — сектора
@@ -3966,11 +4122,21 @@ class WheelOfFortune {
             // Проверено на 3600 углах: было 2580 расхождений, стало 0.
             const slicePosition = (2 * Math.PI - (this.rotation % (2 * Math.PI))) % (2 * Math.PI);
             let cumulative = 0;
-            let selectedPrize = this.PRIZES[this.PRIZES.length - 1];   // запасной вариант для последнего сектора
-            for (let prize of this.PRIZES) {
+            let selectedPrize = prizes[prizes.length - 1];   // запасной вариант для последнего сектора
+            for (let prize of prizes) {
                 const slice = this.getPrizeShare(prize) * 2 * Math.PI;
                 if (slicePosition >= cumulative && slicePosition < cumulative + slice) { selectedPrize = prize; break; }
                 cumulative += slice;
+            }
+            this.isSpinning = false;
+            this._spinPrizes = null;
+            // Крутка закончилась — кнопка СКИП прячется, кнопка покупки возвращается
+            this.updateSkipBtn();
+            // Обнову переключали во время крутки — дорисовываем колесо по
+            // новому набору секторов, когда указатель уже остановился.
+            if (this._themeDirty) {
+                this._themeDirty = false;
+                if (this.ctx) this.drawWheel();
             }
             this.givePrize(selectedPrize);
             return;
@@ -4330,8 +4496,14 @@ const UpdateReveal = {
     apply(id, cinematic) {
         const on = id && id !== 'none';
         this.appliedId = on ? id : null;
-        document.body.classList.toggle('update-hw-on', !!on && id === 'halloween-2026');
+        const halloween = !!on && id === 'halloween-2026';
+        document.body.classList.toggle('update-hw-on', halloween);
         document.body.classList.toggle('update-on', !!on);
+        // Сообщаем всем, кто зависит от витрины обновы (например, колесу
+        // фортуны: без обновы там нет призрачного сектора и тыквенного декора).
+        try {
+            window.dispatchEvent(new CustomEvent('update-theme-changed', { detail: { halloween: halloween } }));
+        } catch (e) { /* старые WebView без CustomEvent — просто пропускаем */ }
         if (on && cinematic && !this.playing) this.playCinematic();
     },
 

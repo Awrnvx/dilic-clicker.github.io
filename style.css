@@ -4709,6 +4709,72 @@ a {
     object-fit: cover;
 }
 
+/* ===== КОЛЕСО ФОРТУНЫ — ЗОЛОТАЯ ТЕМА (legacy) =====
+   Когда обнова выключена колесо выглядит «как экран техработ»:
+   золотая рамка, золотая кнопка, золотой canvas-ring.          ===== */
+.wheel-card.legacy-wheel {
+    background: rgba(255, 255, 255, 0.02);
+    border: 2px solid gold;
+    box-shadow: 0 0 50px rgba(255, 215, 0, 0.3);
+    animation: legacyWheelPulse 2s ease-in-out infinite;
+}
+@keyframes legacyWheelPulse {
+    0%   { box-shadow: 0 0 30px rgba(255, 215, 0, 0.3); }
+    50%  { box-shadow: 0 0 60px rgba(255, 215, 0, 0.5); }
+    100% { box-shadow: 0 0 30px rgba(255, 215, 0, 0.3); }
+}
+body.no-liquid-animations .wheel-card.legacy-wheel { animation: none; }
+
+.wheel-card.legacy-wheel .wheel-price {
+    background: rgba(255, 215, 0, 0.15);
+    border: 1px solid gold;
+}
+.wheel-card.legacy-wheel .wheel-price span { color: gold; }
+.wheel-card.legacy-wheel .wheel-canvas {
+    box-shadow: 0 10px 20px rgba(0,0,0,0.5), 0 0 0 2px rgba(255, 215, 0, 0.5), 0 0 40px -6px rgba(255, 215, 0, 0.5);
+}
+.wheel-card.legacy-wheel .wheel-pointer {
+    border-top-color: gold;
+    filter: drop-shadow(0 5px 5px #000);
+}
+.wheel-card.legacy-wheel .wheel-pointer-center {
+    background: radial-gradient(circle, #ffd700, #b8860b);
+    box-shadow: 0 0 15px gold;
+}
+.wheel-card.legacy-wheel .wheel-spin-btn {
+    background: linear-gradient(145deg, rgba(255, 215, 0, 0.25), rgba(255, 215, 0, 0.1));
+    border: 2px solid gold;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.3), 0 0 25px -6px rgba(255, 215, 0, 0.8);
+}
+.wheel-card.legacy-wheel .wheel-spin-btn:hover {
+    background: linear-gradient(145deg, rgba(255, 215, 0, 0.35), rgba(255, 215, 0, 0.15));
+    box-shadow: 0 5px 15px rgba(0,0,0,0.3), 0 0 35px -4px rgba(255, 215, 0, 1);
+}
+.wheel-card.legacy-wheel .wheel-spin-btn:disabled { opacity: 0.5; transform: none; pointer-events: none; }
+.wheel-card.legacy-wheel .wheel-balance {
+    border-color: rgba(255, 215, 0, 0.3);
+}
+.wheel-card.legacy-wheel .wheel-balance span { color: gold; }
+.wheel-card.legacy-wheel .wheel-prizes {
+    border-color: rgba(255, 215, 0, 0.2);
+}
+.wheel-card.legacy-wheel .wheel-prize-item {
+    border-color: rgba(255, 215, 0, 0.1);
+}
+.wheel-card.legacy-wheel .wheel-result {
+    border-color: rgba(255, 215, 0, 0.2);
+}
+.wheel-card.legacy-wheel .wheel-result-value {
+    color: gold;
+    text-shadow: 0 0 15px gold;
+}
+.wheel-card.legacy-wheel .wheel-skin-btn {
+    background: rgba(255, 215, 0, 0.2);
+    border-color: gold;
+    color: gold;
+    box-shadow: 0 0 10px gold;
+}
+
 /* ===== ХЭЛЛОУИНСКАЯ ТЕМАТИКА КОЛЕСА ===== */
 .halloween-wheel {
     position: relative;
@@ -4832,8 +4898,9 @@ body.no-liquid-animations .hw-wheel-decor span { animation: none; }
 }
 body.no-liquid-animations .wheel-wrapper.spinning .wheel-canvas { animation: none; }
 
-/* Кнопка скипа */
-.wheel-skip-btn {
+/* Кнопка скипа и её покупка — единый стиль, независимо от темы колеса. */
+.wheel-skip-btn,
+.wheel-skip-buy-btn {
     background: linear-gradient(145deg, rgba(168, 85, 247, 0.3), rgba(255, 140, 26, 0.25));
     border: 1px solid #c86bff;
     color: #e6c2ff;
@@ -4847,11 +4914,34 @@ body.no-liquid-animations .wheel-wrapper.spinning .wheel-canvas { animation: non
     box-shadow: 0 4px 12px rgba(0,0,0,0.3), 0 0 18px -4px rgba(200, 107, 255, 0.7);
     transition: all 0.15s ease;
 }
-.wheel-skip-btn:hover {
+.wheel-skip-btn:hover,
+.wheel-skip-buy-btn:hover {
     background: linear-gradient(145deg, rgba(168, 85, 247, 0.45), rgba(255, 140, 26, 0.35));
     transform: translateY(-1px);
 }
-.wheel-skip-btn:active { transform: translateY(1px); }
+.wheel-skip-btn:active,
+.wheel-skip-buy-btn:active { transform: translateY(1px); }
+.wheel-skip-buy-btn { font-size: 0.92rem; letter-spacing: 1.5px; padding: 8px 22px; }
+
+/* Строка с остатком подписки на скип — видна всегда, пока скип активен */
+.wheel-skip-info {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: #e6c2ff;
+    font-size: 0.92rem;
+    font-weight: 600;
+    background: rgba(168, 85, 247, 0.18);
+    border: 1px solid rgba(200, 107, 255, 0.45);
+    border-radius: 40px;
+    padding: 6px 20px;
+    box-shadow: 0 0 18px -6px rgba(200, 107, 255, 0.7);
+}
+.wheel-skip-info #wheelSkipTimer {
+    color: #ffd700;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+}
 
 .wheel-prizes {
     display: grid;
@@ -6458,7 +6548,7 @@ body.no-liquid-animations .nav-toggle-btn::before {
    раньше класс .inventory-item.active перекрашивал карточку в gold. */
 .skin-uragan-top3   { --skin-accent: #2f9bff; --skin-bg-a: rgba(47, 155, 255, 0.22); --skin-bg-b: rgba(0, 80, 255, 0.22);  --skin-glow: rgba(47, 155, 255, 0.55); }
 .skin-uragan-top10  { --skin-accent: #00ffff; --skin-bg-a: rgba(0, 255, 255, 0.16); --skin-bg-b: rgba(255, 215, 0, 0.14);  --skin-glow: rgba(0, 255, 255, 0.45); }
-.skin-uragan-top50  { --skin-accent: #ffd700; --skin-bg-a: rgba(255, 215, 0, 0.14); --skin-bg-b: rgba(255, 215, 0, 0.06);  --skin-glow: rgba(255, 215, 0, 0.35); }
+ .skin-uragan-top50  { --skin-accent: #ff1744; --skin-bg-a: rgba(255, 23, 68, 0.14); --skin-bg-b: rgba(255, 23, 68, 0.06);  --skin-glow: rgba(255, 23, 68, 0.40); }
 .skin-uragan-top100 { --skin-accent: silver;  --skin-bg-a: rgba(255, 255, 255, 0.1); --skin-bg-b: rgba(200, 200, 200, 0.05); --skin-glow: rgba(192, 192, 192, 0.35); }
 .skin-wheel-dragon  { --skin-accent: #a855f7; --skin-bg-a: rgba(168, 85, 247, 0.24); --skin-bg-b: rgba(80, 20, 160, 0.24);  --skin-glow: rgba(168, 85, 247, 0.6); }
 .skin-ghost         { --skin-accent: #f5f5ff; --skin-bg-a: rgba(255, 255, 255, 0.18); --skin-bg-b: rgba(225, 228, 255, 0.10); --skin-glow: rgba(245, 245, 255, 0.55); }
