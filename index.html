@@ -5,14 +5,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
     <title>Dilic Clicker - Игра с кликерами</title>
     <!-- ?v= — сброс кеша: Telegram Desktop подолгу держит старые style.css и script.js -->
-    <link rel="stylesheet" href="style.css?v=0.1.28">
+    <link rel="stylesheet" href="style.css?v=0.1.39">
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
-    <script src="firebase-config.js?v=0.1.28"></script>
+    <script src="firebase-config.js?v=0.1.39"></script>
     <!-- Иконки валют встроены в код: на телефоне в Telegram WebView
          внешние картинки и файлы из assets не загружаются. -->
-    <script src="currency-icons.js?v=0.1.28"></script>
+    <script src="currency-icons.js?v=0.1.39"></script>
     <script>
         const telegram = window.Telegram.WebApp;
         telegram.ready();
@@ -124,21 +124,23 @@
                 <button class="nav-btn liquid-glass active" data-tab="main"><span class="nav-text">Главная</span></button>
                 <button class="nav-btn liquid-glass" data-tab="shop"><span class="nav-text">Магазин</span></button>
                 <button class="nav-btn liquid-glass" data-tab="inventory"><span class="nav-text">Инвентарь</span></button>
-                <button class="nav-btn liquid-glass" data-tab="upgrades"><span class="nav-text">Улучшения</span></button>
                 <button class="nav-btn liquid-glass" data-tab="profile"><span class="nav-text">Профиль</span></button>
                 <button class="nav-btn liquid-glass" data-tab="settings"><span class="nav-text">Настройки</span></button>
+                <button class="nav-btn liquid-glass" data-tab="streak"><span class="nav-text">Стрик 🔥</span></button>
                 <button class="nav-btn liquid-glass" data-tab="season"><span class="nav-text">Сезон</span></button>
-                <button class="nav-btn liquid-glass" data-tab="promocodes"><span class="nav-text">Промо</span></button>
                 <button class="nav-btn liquid-glass" data-tab="leaderboard"><span class="nav-text">Лидеры</span></button>
                 <button class="nav-btn liquid-glass" data-tab="events"><span class="nav-text">Ивенты 📅</span></button>
             </div>
             <div class="user-info">
                 <div class="user-info-top">
-                    <a href="admin.html" id="adminLinkBtn" class="glass-btn small liquid-glass admin-btn" style="display: none;">🛠️</a>
+                    <a href="admin.html" id="adminLinkBtn" class="glass-btn small liquid-glass admin-btn" style="display: none;">⚒</a>
                     <button id="logoutBtn" class="glass-btn small liquid-glass">Выйти</button>
                 </div>
                 <div class="user-info-bottom">
-                    <span id="usernameDisplay"></span>
+                    <span class="user-name-wrap">
+                        <span id="usernameDisplay"></span>
+                        <span class="streak-badge" id="headerStreakBadge" title="Стрик подряд">🔥: 0</span>
+                    </span>
                     <span class="currency liquid-glass currency-clickable" id="moneyCurrencyBtn">
                         <img src="https://avatars.mds.yandex.net/i?id=d2747e92b4fb93d8cee0b3582cb46ea6_l-5332707-images-thumbs&n=13" alt="Money" class="currency-icon">
                         <span id="money">0</span>
@@ -153,7 +155,7 @@
 
         <div id="adminConsole" class="admin-console glass-card liquid-glass" style="display: none;">
             <div class="admin-header">
-                <h2>🛠️ АДМИН-КОНСОЛЬ</h2>
+                <h2>⚒ АДМИН-КОНСОЛЬ</h2>
                 <button class="admin-close-btn" id="adminCloseBtn">✕</button>
             </div>
             <div class="admin-content">
@@ -272,7 +274,7 @@
                             <select id="giveType" class="glass-input">
                                 <option value="dilicks">Дилики</option>
                                 <option value="money">Деньги</option>
-                                <option value="skin">✨ Скин</option>
+                                <option value="skin">★ Скин</option>
                             </select>
                             <input type="text" id="giveAmount" class="glass-input" placeholder="кол-во">
                             <button class="admin-execute-btn" id="giveRewardBtn">ВЫДАТЬ</button>
@@ -320,14 +322,14 @@
                         <div class="cb-title">КОНФЕТНЫЙ БОНУС</div>
                         <div class="cb-text">+2 500 конфет в ивент раз в 4 часа</div>
                     </div>
-                    <button class="cb-btn" id="candyBonusBtn" type="button">
+                    <button class="cb-btn liquid-glass" id="candyBonusBtn" type="button">
                         <span class="cb-btn-label">ЗАБРАТЬ</span>
                         <span class="cb-btn-timer" id="candyBonusTimer">--:--:--</span>
                     </button>
                 </div>
                 <div class="clicker-section">
                     <div class="glass-card clicker-card liquid-glass" id="clickerCard">
-                        <h1>Dilic Clicker <span class="halloween-title-emoji">🎃</span></h1>
+                        <h1 class="prestige-trigger" id="clickerTitle">Dilic Clicker <span class="halloween-title-emoji">🎃</span></h1>
                         <div class="click-effects" id="clickEffects"></div>
                         <button id="clickButton" class="click-btn liquid-glass">
                             <img src="https://cdn-icons-png.flaticon.com/512/4366/4366891.png" alt="Click" id="clickIcon">
@@ -339,48 +341,38 @@
                         </div>
                     </div>
                 </div>
+                <!-- Блоки удержания -->
+                <div class="retention-section" style="display:none;"></div>
+            </div>
+
+            <div id="streak" class="tab">
+                <h2 class="section-title">🔥 Стрик</h2>
+                <div class="weekly-streak-wrapper glass-card liquid-glass">
+                    <div class="weekly-streak-header">
+                        <div class="weekly-streak-info">
+                            <span class="weekly-streak-title">ЗАБЕРИ НАГРАДУ КАЖДЫЙ ДЕНЬ</span>
+                            <span class="weekly-streak-count" id="weeklyStreakCount">0 / 7</span>
+                        </div>
+                        <div class="progress-bar liquid-glass"><div class="progress-fill" id="weeklyStreakProgress"></div></div>
+                    </div>
+                    <div class="weekly-streak-track-wrapper glass-card liquid-glass">
+                        <button class="weekly-streak-scroll-btn left liquid-glass" id="weeklyStreakScrollLeft">‹</button>
+                        <button class="weekly-streak-scroll-btn right liquid-glass" id="weeklyStreakScrollRight">›</button>
+                        <div class="weekly-streak-track-scroll" id="weeklyStreakTrackScroll">
+                            <div class="weekly-streak-track" id="weeklyStreakTrack"></div>
+                        </div>
+                    </div>
+                </div>
             </div>
 
             <div id="shop" class="tab">
                 <h2 class="section-title">Магазин</h2>
                 <div class="inv-filters">
-                    <button class="inv-filter-btn active" type="button" data-filter="all">ВСЕ</button>
-                    <button class="inv-filter-btn" type="button" data-filter="skins">СКИНЫ</button>
-                    <button class="inv-filter-btn" type="button" data-filter="boosts">БУСТЫ</button>
+                    <button class="inv-filter-btn active liquid-glass" type="button" data-filter="all">ВСЕ</button>
+                    <button class="inv-filter-btn liquid-glass" type="button" data-filter="boosts">БУСТЫ</button>
+                    <button class="inv-filter-btn liquid-glass" type="button" data-filter="promo">ПРОМО</button>
                 </div>
                 <div class="shop-grid" id="shopGrid">
-                    <div class="glass-card shop-item liquid-glass" data-item="classic" data-skin="classic" data-category="skins">
-                        <div class="skin-preview"><img src="https://cdn-icons-png.flaticon.com/512/4366/4366891.png"></div>
-                        <h3>Классический скин</h3>
-                        <p class="skin-description">Стандартный курсор</p>
-                        <p class="skin-price"><img src="https://avatars.mds.yandex.net/i?id=d2747e92b4fb93d8cee0b3582cb46ea6_l-5332707-images-thumbs&n=13" class="price-icon"><span class="price-value">0</span></p>
-                        <p class="skin-status" id="status-classic">В инвентаре</p>
-                        <button class="glass-btn buy-btn liquid-glass disabled" data-item="classic" data-price="0" disabled>Куплено</button>
-                    </div>
-                    <div class="glass-card shop-item liquid-glass" data-item="neon" data-skin="neon" data-category="skins">
-                        <div class="skin-preview"><img src="https://img.freepik.com/premium-photo/neon-style-computer-cursor-arrow-design-vector_1018059-4.jpg?semt=ais_hybrid&w=740"></div>
-                        <h3>Неоновый скин</h3>
-                        <p class="skin-description">Яркий неоновый курсор</p>
-                        <p class="skin-price"><img src="https://avatars.mds.yandex.net/i?id=d2747e92b4fb93d8cee0b3582cb46ea6_l-5332707-images-thumbs&n=13" class="price-icon"><span class="price-value">1000</span></p>
-                        <p class="skin-status" id="status-neon">Не куплено</p>
-                        <button class="glass-btn buy-btn liquid-glass" data-item="neon" data-price="1000">Купить</button>
-                    </div>
-                    <div class="glass-card shop-item liquid-glass" data-item="monsters_skin" data-skin="monsters_skin" data-category="skins">
-                        <div class="skin-preview"><img src="https://static.wikia.nocookie.net/d72429a0-efb9-4e95-bde1-dc811f2bfccf/scale-to-width/755"></div>
-                        <h3>Монстр скин</h3>
-                        <p class="skin-description">Эксклюзивный скин монстра</p>
-                        <p class="skin-price"><img src="https://avatars.mds.yandex.net/i?id=d2747e92b4fb93d8cee0b3582cb46ea6_l-5332707-images-thumbs&n=13" class="price-icon"><span class="price-value">0</span></p>
-                        <p class="skin-status" id="status-monsters_skin">В инвентаре</p>
-                        <button class="glass-btn buy-btn liquid-glass disabled" data-item="monsters_skin" data-price="0" disabled>Куплено</button>
-                    </div>
-                    <div class="glass-card shop-item liquid-glass" data-item="dragon_skin" data-skin="dragon_skin" data-category="skins">
-                        <div class="skin-preview"><img src="https://avatars.mds.yandex.net/i?id=78aac0954c4f305798014e687e3d7f1d_l-6327735-images-thumbs&n=13"></div>
-                        <h3>Драконий скин</h3>
-                        <p class="skin-description">Мощный скин дракона</p>
-                        <p class="skin-price"><img src="assets/dilick.png" onerror="this.onerror=null;this.src='https://i.pinimg.com/736x/df/49/fd/df49fd562d564016dcc4070b5e83c521.jpg';" class="price-icon"><span class="price-value">15000</span></p>
-                        <p class="skin-status" id="status-dragon_skin">Не куплено</p>
-                        <button class="glass-btn buy-btn liquid-glass" data-item="dragon_skin" data-price="15000">Купить</button>
-                    </div>
                 </div>
                 <h2 class="section-title" style="margin-top: 10px;" id="shopSubTitle"></h2>
                 <div class="shop-grid" id="boostShopGrid">
@@ -433,22 +425,24 @@
                         <button class="glass-btn buy-btn liquid-glass" data-item="boost_click3" data-price="1500000">Купить</button>
                     </div>
                 </div>
+                <div class="promo-section" data-category="promo" style="display:none;">
+                    <div class="promocode-input-section glass-card liquid-glass"><div class="promocode-input-wrapper"><input type="text" id="promocodeInput" class="glass-input promocode-input" placeholder="ВВЕДИ ПРОМОКОД" maxlength="20"><button class="glass-btn promocode-activate-btn liquid-glass" id="activatePromocodeBtn"><span class="btn-text">Активировать</span></button></div><div id="promocodeMessage" class="promocode-message"></div></div>
+                    <div class="active-promocodes glass-card liquid-glass"><h3>Доступные промокоды</h3><div class="promocodes-list" id="promocodesList"></div></div>
+                    <div class="promocodes-history glass-card liquid-glass"><h3>История активаций</h3><div class="history-list" id="promocodesHistory"></div></div>
+                </div>
             </div>
 
              <div id="inventory" class="tab">
                 <h2 class="section-title">Инвентарь скинов</h2>
                 <div class="inv-filters">
-                    <button class="inv-filter-btn active" type="button" data-filter="all">ВСЕ СКИНЫ</button>
-                    <button class="inv-filter-btn limited" type="button" data-filter="limited">ЛИМИТКИ</button>
-                    <button class="inv-filter-btn" type="button" data-filter="boosts">БУСТЫ</button>
+                    <button class="inv-filter-btn active liquid-glass" type="button" data-filter="all">ВСЕ СКИНЫ</button>
+                    <button class="inv-filter-btn limited liquid-glass" type="button" data-filter="limited">ЛИМИТКИ</button>
+                    <button class="inv-filter-btn liquid-glass" type="button" data-filter="boosts">БУСТЫ</button>
+                    <button class="inv-filter-btn liquid-glass" type="button" data-filter="upgrades">УЛУЧШЕНИЯ</button>
                 </div>
                 <div class="inventory-grid" id="inventoryGrid"></div>
                 <div class="inventory-grid" id="boostInventoryGrid" style="display:none;"></div>
-            </div>
-
-            <div id="upgrades" class="tab">
-                <h2 class="section-title">Улучшения</h2>
-                <div class="upgrades-grid" id="upgradesGrid"></div>
+                <div class="upgrades-grid" id="upgradesGrid" style="display:none;"></div>
             </div>
 
             <div id="profile" class="tab">
@@ -456,7 +450,10 @@
                     <div class="profile-header glass-card liquid-glass">
                         <div class="profile-avatar"><div class="avatar-ring"><img src="https://cdn-icons-png.flaticon.com/512/4366/4366891.png" alt="Avatar" id="profileAvatar"></div></div>
                         <div class="profile-info">
-                            <h2 id="profileUsername">Игрок</h2>
+                            <div class="profile-name-row">
+                                <h2 id="profileUsername" class="prestige-trigger">Игрок</h2>
+                                <span class="streak-badge" id="profileStreakBadge" title="Стрик подряд">🔥: 0</span>
+                            </div>
                             <p class="profile-level">Уровень: <span id="profileLevel">1</span></p>
                             <div class="profile-stats-grid">
                                 <div class="profile-stat-item liquid-glass"><span class="stat-label">Всего кликов</span><span class="stat-value" id="profileClicks">0</span></div>
@@ -471,7 +468,7 @@
                     <div class="skin-stats glass-card liquid-glass">
                         <h3>🎨 Коллекция скинов</h3>
                         <div class="skin-progress">
-                            <div class="skin-progress-bar"><div class="skin-progress-fill" id="skinProgressFill"></div></div>
+                            <div class="skin-progress-bar liquid-glass"><div class="skin-progress-fill" id="skinProgressFill"></div></div>
                             <div class="skin-progress-text"><span>Собрано:</span><span><span class="progress-current" id="ownedSkins">1</span> / <span class="progress-total" id="totalSkins">5</span></span></div>
                         </div>
                         <div class="owned-skins-list" id="ownedSkinsList"></div>
@@ -493,12 +490,10 @@
                             <div class="settings-field"><label>🔑 Смена пароля</label><input type="password" id="oldPassword" class="glass-input" placeholder="Старый пароль"><input type="password" id="newPassword" class="glass-input" placeholder="Новый пароль"><input type="password" id="confirmPassword" class="glass-input" placeholder="Подтвердите пароль"><button class="glass-btn settings-save-btn liquid-glass" id="changePasswordBtn">Изменить</button></div>
                         </div>
                         <div class="settings-card glass-card liquid-glass">
-                            <h3>🎨 Интерфейс</h3>
-                            <div class="settings-field"><label>🌙 Тема</label><select id="themeSelect" class="glass-input"><option value="dark">Тёмная</option><option value="light">Светлая</option><option value="auto">Как в системе</option></select></div>
-                            <div class="settings-field"><label>🎮 Производительность</label><div class="settings-checkbox"><input type="checkbox" id="performanceMode"><div class="lg-track" data-toggle-for="performanceMode" role="switch" aria-label="Режим экономии"><div class="knob"><span class="gloss"></span><span class="top-glow"></span><span class="lens"></span><span class="inner-shadow"></span><span class="ripple-layer"></span></div></div><label for="performanceMode">Режим экономии</label></div></div>
-                            <div class="settings-field"><label>🔔 Уведомления</label><div class="settings-checkbox"><input type="checkbox" id="notificationsEnabled" checked><div class="lg-track" data-toggle-for="notificationsEnabled" role="switch" aria-label="Уведомления"><div class="knob"><span class="gloss"></span><span class="top-glow"></span><span class="lens"></span><span class="inner-shadow"></span><span class="ripple-layer"></span></div></div><label for="notificationsEnabled">Уведомления</label></div><div class="settings-checkbox"><input type="checkbox" id="soundEnabled" checked><div class="lg-track" data-toggle-for="soundEnabled" role="switch" aria-label="Звук"><div class="knob"><span class="gloss"></span><span class="top-glow"></span><span class="lens"></span><span class="inner-shadow"></span><span class="ripple-layer"></span></div></div><label for="soundEnabled">Звук</label></div><div class="settings-checkbox"><input type="checkbox" id="animationsEnabled" checked><div class="lg-track" data-toggle-for="animationsEnabled" role="switch" aria-label="Анимации"><div class="knob"><span class="gloss"></span><span class="top-glow"></span><span class="lens"></span><span class="inner-shadow"></span><span class="ripple-layer"></span></div></div><label for="animationsEnabled">Анимации</label></div></div>
-
-                            <div class="settings-field"><label>🌐 Язык</label><select id="languageSelect" class="glass-input"><option value="ru">Русский</option><option value="en">English</option><option value="tr">Türkçe</option><option value="es">Español</option></select></div>
+                            <h3>⚡ Производительность</h3>
+                            <div class="settings-field"><label>🎮 Режим экономии</label><div class="settings-checkbox"><input type="checkbox" id="performanceMode"><div class="lg-track" data-toggle-for="performanceMode" role="switch" aria-label="Режим экономии"><div class="knob"><span class="gloss"></span><span class="top-glow"></span><span class="lens"></span><span class="inner-shadow"></span><span class="ripple-layer"></span></div></div><label for="performanceMode">Эко-режим</label></div></div>
+                            <div class="settings-field"><label>🔊 Звук</label><div class="settings-checkbox"><input type="checkbox" id="soundEnabled" checked><div class="lg-track" data-toggle-for="soundEnabled" role="switch" aria-label="Звук"><div class="knob"><span class="gloss"></span><span class="top-glow"></span><span class="lens"></span><span class="inner-shadow"></span><span class="ripple-layer"></span></div></div><label for="soundEnabled">Звук</label></div></div>
+                            <div class="settings-field"><label>🎬 Анимации</label><div class="settings-checkbox"><input type="checkbox" id="animationsEnabled" checked><div class="lg-track" data-toggle-for="animationsEnabled" role="switch" aria-label="Анимации"><div class="knob"><span class="gloss"></span><span class="top-glow"></span><span class="lens"></span><span class="inner-shadow"></span><span class="ripple-layer"></span></div></div><label for="animationsEnabled">Анимации</label></div></div>
                         </div>
                         <div class="settings-card glass-card liquid-glass">
                             <h3>💾 Управление данными</h3>
@@ -523,7 +518,7 @@
                                 <span>Уровень <span id="seasonLevel">1</span> / 50</span>
                                 <span id="seasonExpText">0 / 100 XP</span>
                             </div>
-                            <div class="progress-bar"><div class="progress-fill" id="seasonProgress"></div></div>
+                            <div class="progress-bar liquid-glass"><div class="progress-fill" id="seasonProgress"></div></div>
                         </div>
                         <div class="season-actions">
                             <button class="glass-btn premium-btn liquid-glass" id="buyPremiumBtn">
@@ -538,21 +533,12 @@
                         </div>
                     </div>
                     <div class="season-track-wrapper glass-card liquid-glass">
-                        <button class="season-scroll-btn left" id="seasonScrollLeft">‹</button>
-                        <button class="season-scroll-btn right" id="seasonScrollRight">›</button>
+                        <button class="season-scroll-btn left liquid-glass" id="seasonScrollLeft">‹</button>
+                        <button class="season-scroll-btn right liquid-glass" id="seasonScrollRight">›</button>
                         <div class="season-track-scroll" id="seasonTrackScroll">
                             <div class="season-track" id="seasonTrack"></div>
                         </div>
                     </div>
-                </div>
-            </div>
-
-            <div id="promocodes" class="tab">
-                <div class="promocodes-container">
-                    <div class="promocodes-header glass-card liquid-glass"><h2 class="section-title">Промокоды</h2><p class="promocodes-subtitle">Вводи промокоды и получай бонусы!</p></div>
-                    <div class="promocode-input-section glass-card liquid-glass"><div class="promocode-input-wrapper"><input type="text" id="promocodeInput" class="glass-input promocode-input" placeholder="ВВЕДИ ПРОМОКОД" maxlength="20"><button class="glass-btn promocode-activate-btn liquid-glass" id="activatePromocodeBtn"><span class="btn-text">Активировать</span></button></div><div id="promocodeMessage" class="promocode-message"></div></div>
-                    <div class="active-promocodes glass-card liquid-glass"><h3>Доступные промокоды</h3><div class="promocodes-list" id="promocodesList"></div></div>
-                    <div class="promocodes-history glass-card liquid-glass"><h3>История активаций</h3><div class="history-list" id="promocodesHistory"></div></div>
                 </div>
             </div>
 
@@ -561,14 +547,15 @@
                     <div class="lb-head glass-card liquid-glass">
                         <div class="lb-head-top">
                             <h2 class="lb-title">🏆 ТАБЛИЦА ЛИДЕРОВ</h2>
-                            <button class="lb-refresh" id="lbRefreshBtn" title="Обновить таблицу" aria-label="Обновить таблицу">⟳</button>
+                            <button class="lb-refresh liquid-glass" id="lbRefreshBtn" title="Обновить таблицу" aria-label="Обновить таблицу">⟳</button>
                         </div>
                         <div class="leaderboard-tabs lb-tabs">
-                            <button class="lb-tab active" data-leaderboard="clicks">👆 Клики</button>
-                            <button class="lb-tab" data-leaderboard="money"><img class="lb-tab-icon" data-currency="money" alt=""> Деньги</button>
-                            <button class="lb-tab" data-leaderboard="dilicks"><img class="lb-tab-icon" data-currency="dilicks" alt=""> Дилики</button>
-                            <button class="lb-tab" data-leaderboard="playtime">⏱ Время</button>
-                            <button class="lb-tab" data-leaderboard="season">⭐ Сезон</button>
+                            <button class="lb-tab active liquid-glass" data-leaderboard="clicks">👆 Клики</button>
+                            <button class="lb-tab liquid-glass" data-leaderboard="money"><img class="lb-tab-icon" data-currency="money" alt=""> Деньги</button>
+                            <button class="lb-tab liquid-glass" data-leaderboard="dilicks"><img class="lb-tab-icon" data-currency="dilicks" alt=""> Дилики</button>
+                            <button class="lb-tab liquid-glass" data-leaderboard="playtime">⏱ Время</button>
+                            <button class="lb-tab liquid-glass" data-leaderboard="season">★ Сезон</button>
+                           <button class="lb-tab liquid-glass" data-leaderboard="streak">🔥 Стрики</button>
                         </div>
                         <div class="lb-search-row">
                             <input type="search" id="lbSearchInput" class="glass-input lb-search" placeholder="🔍 Найти игрока" autocomplete="off">
@@ -580,7 +567,7 @@
                         <div class="lb-board-head"><span>#</span><span>Игрок</span><span>Результат</span></div>
                         <div class="lb-rows" id="leaderboardBody"></div>
                     </div>
-                    <div class="lb-self" id="lbSelf" hidden></div>
+                    <div class="lb-self liquid-glass" id="lbSelf" hidden></div>
                 </div>
             </div>
 
@@ -596,30 +583,30 @@
                             <span><img src="assets/dilick.png" onerror="this.onerror=null;this.src='https://i.pinimg.com/736x/df/49/fd/df49fd562d564016dcc4070b5e83c521.jpg';" class="dilic-icon" alt="дилики"> Дилики: <span id="eventsDilicks">0</span></span>
                             <span><img src="assets/money.png" onerror="this.onerror=null;this.src='https://avatars.mds.yandex.net/i?id=d2747e92b4fb93d8cee0b3582cb46ea6_l-5332707-images-thumbs&n=13';" class="dilic-icon" alt="деньги"> Деньги: <span id="eventsMoney">0</span></span>
                         </div>
-                        <button class="glass-btn small" id="eventsLogoutBtn">Выйти</button>
+                        <button class="glass-btn small liquid-glass" id="eventsLogoutBtn">Выйти</button>
                     </div>
                     <div class="events-grid" id="eventsGrid">
-                        <div class="event-card halloween-card" id="halloweenEventCard">
+                        <div class="event-card halloween-card liquid-glass" id="halloweenEventCard">
                             <div class="event-icon">🎃</div>
                             <h2>ДИЛИКОВЫЙ ХЭЛЛОУИН</h2>
                             <p class="event-description">Собирай конфеты и наполняй общую копилку!</p>
-                            <div class="event-timer-block"><div class="event-timer-label">⏰ ДО КОНЦА</div><div class="event-timer-value" id="halloweenTimer">-- дн -- ч -- мин</div></div>
+                            <div class="event-timer-block"><div class="event-timer-label">⏱ ДО КОНЦА</div><div class="event-timer-value" id="halloweenTimer">-- дн -- ч -- мин</div></div>
                             <div class="event-status active" id="halloweenStatus">АКТИВЕН</div>
                             <div class="event-bonus">🍬 1 клик = 1 конфета</div>
                         </div>
-                        <div class="event-card" id="wheelEventCard">
-                            <div class="event-icon">🎡✨</div>
+                        <div class="event-card liquid-glass" id="wheelEventCard">
+                            <div class="event-icon">🎡★</div>
                             <h2>🎡 КОЛЕСО ФОРТУНЫ</h2>
                             <p class="event-description">Крути колесо и выигрывай награды!</p>
-                            <div class="event-timer-block"><div class="event-timer-label">⏰ ДО КОНЦА</div><div class="event-timer-value" id="wheelTimer">-- дн -- ч -- мин</div></div>
+                            <div class="event-timer-block"><div class="event-timer-label">⏱ ДО КОНЦА</div><div class="event-timer-value" id="wheelTimer">-- дн -- ч -- мин</div></div>
                             <div class="event-status active" id="wheelStatus">АКТИВЕН</div>
                             <div class="event-bonus">🎁 Особый скин +250 множитель!</div>
                         </div>
-                        <div class="event-card disabled">
-                            <div class="event-icon">❓✨</div>
+                        <div class="event-card disabled liquid-glass">
+                            <div class="event-icon">❓★</div>
                             <h2>СКОРО</h2>
                             <p class="event-description">Новый ивент готовится!</p>
-                            <div class="event-timer-block"><div class="event-timer-label">⏰ СТАРТ</div><div class="event-timer-value">Скоро</div></div>
+                            <div class="event-timer-block"><div class="event-timer-label">⏱ СТАРТ</div><div class="event-timer-value">Скоро</div></div>
                             <div class="event-status coming">СКОРО</div>
                         </div>
                     </div>
@@ -637,15 +624,15 @@
                                 <span>🍬 Мой вклад: <span id="userContribution">0</span></span>
                                 <span><img src="assets/dilick.png" onerror="this.onerror=null;this.src='https://i.pinimg.com/736x/df/49/fd/df49fd562d564016dcc4070b5e83c521.jpg';" class="dilic-icon" alt="дилики"> Дилики: <span id="halloweenDilicks">0</span></span>
                             </div>
-                            <button class="glass-btn small" id="halloweenBackBtn">← Назад</button>
+                            <button class="glass-btn small liquid-glass" id="halloweenBackBtn">← Назад</button>
                         </div>
                         <div class="halloween-pool liquid-glass">
                             <div class="halloween-pool-title">🍬 ОБЩАЯ КОПИЛКА КОНФЕТ</div>
                             <div class="halloween-pool-value" id="totalPool">0</div>
-                            <div class="progress-bar"><div class="progress-fill" id="poolProgress" style="width: 0%"></div></div>
-                            <div class="halloween-pool-stats">
+                            <div class="progress-bar liquid-glass"><div class="progress-fill" id="poolProgress" style="width: 0%"></div></div>
+                            <div class="halloween-pool-stats liquid-glass">
                                 <span>Цель: <span id="halloweenGoalValue">1 000 000</span> 🍬</span>
-                                <span>⏰ <span id="eventTimer">-- дн -- ч -- мин</span></span>
+                                <span>⏱ <span id="eventTimer">-- дн -- ч -- мин</span></span>
                             </div>
                             <div class="halloween-hint">🍬 1 клик = 1 конфета. Конфеты идут в общую копилку и в личный зачёт.</div>
                         </div>
@@ -684,9 +671,9 @@
                             <div class="wheel-pointer-center"></div>
                         </div>
                         <div class="wheel-controls">
-                            <button class="wheel-spin-btn" id="wheelSpinBtn" data-hw="🎃 КРУТИТЬ 👻" data-legacy="🎡 КРУТИТЬ 🎡">🎃 КРУТИТЬ 👻</button>
-                            <button class="wheel-skip-btn" id="wheelSkipBtn" type="button" style="display: none;">⏭ СКИП</button>
-                            <button class="wheel-skip-buy-btn" id="wheelSkipBuyBtn" type="button" style="display: none;">🔓 СКИП ЗА 25 000 (МЕСЯЦ)</button>
+                            <button class="wheel-spin-btn liquid-glass" id="wheelSpinBtn" data-hw="🎃 КРУТИТЬ 👻" data-legacy="🎡 КРУТИТЬ 🎡">🎃 КРУТИТЬ 👻</button>
+                            <button class="wheel-skip-btn liquid-glass" id="wheelSkipBtn" type="button" style="display: none;">⏭ СКИП</button>
+                            <button class="wheel-skip-buy-btn liquid-glass" id="wheelSkipBuyBtn" type="button" style="display: none;">🔓 СКИП ЗА 25 000 (МЕСЯЦ)</button>
                             <div class="wheel-skip-info" id="wheelSkipInfo" style="display: none;">🔓 Скип активен ещё: <span id="wheelSkipTimer">--</span></div>
                             <div class="wheel-balance">Твой баланс: <span id="wheelBalance">0</span> <img src="assets/dilick.png" onerror="this.onerror=null;this.src='https://i.pinimg.com/736x/df/49/fd/df49fd562d564016dcc4070b5e83c521.jpg';" class="dilic-icon" alt="дилики"></div>
                         </div>
@@ -696,8 +683,8 @@
                             <div class="wheel-prize-item"><span class="wheel-prize-dot" style="background: #7a2ecc;"></span><span class="wheel-prize-text"><strong>25%</strong> 8.5k <img src="assets/money.png" onerror="this.onerror=null;this.src='https://avatars.mds.yandex.net/i?id=d2747e92b4fb93d8cee0b3582cb46ea6_l-5332707-images-thumbs&n=13';" class="dilic-icon" alt="деньги"></span></div>
                             <div class="wheel-prize-item"><span class="wheel-prize-dot" style="background: #8b0000;"></span><span class="wheel-prize-text"><strong>15%</strong> 11.5k <img src="assets/money.png" onerror="this.onerror=null;this.src='https://avatars.mds.yandex.net/i?id=d2747e92b4fb93d8cee0b3582cb46ea6_l-5332707-images-thumbs&n=13';" class="dilic-icon" alt="деньги"></span></div>
                             <div class="wheel-prize-item"><span class="wheel-prize-dot" style="background: #4a1a6b;"></span><span class="wheel-prize-text"><strong>5%</strong> 5k <img src="assets/dilick.png" onerror="this.onerror=null;this.src='https://i.pinimg.com/736x/df/49/fd/df49fd562d564016dcc4070b5e83c521.jpg';" class="dilic-icon" alt="дилики"></span></div>
-                            <div class="wheel-prize-item skin-prize ghost-prize"><div class="wheel-prize-skin-content"><span class="wheel-prize-dot" style="background: #f5f5ff;"></span><span class="wheel-prize-text"><strong>4.5%</strong> 👻 ПРИЗРАК x35</span></div><div class="wheel-skin-btn ghost-skin-btn" id="showGhostSkinBtn" data-skin-modal="ghostSkinModal" title="Посмотреть скин">?</div></div>
-                            <div class="wheel-prize-item skin-prize"><div class="wheel-prize-skin-content"><span class="wheel-prize-dot" style="background: #c86bff;"></span><span class="wheel-prize-text"><strong>2.5%</strong> СКИН ✨</span></div><div class="wheel-skin-btn" id="showSkinBtn" data-skin-modal="skinModal" title="Посмотреть скин">?</div></div>
+                            <div class="wheel-prize-item skin-prize ghost-prize"><div class="wheel-prize-skin-content"><span class="wheel-prize-dot" style="background: #f5f5ff;"></span><span class="wheel-prize-text"><strong>4.5%</strong> 👻 ПРИЗРАК x35</span></div><div class="wheel-skin-btn liquid-glass ghost-skin-btn" id="showGhostSkinBtn" data-skin-modal="ghostSkinModal" title="Посмотреть скин">?</div></div>
+                            <div class="wheel-prize-item skin-prize"><div class="wheel-prize-skin-content"><span class="wheel-prize-dot" style="background: #c86bff;"></span><span class="wheel-prize-text"><strong>2.5%</strong> СКИН ★</span></div><div class="wheel-skin-btn liquid-glass" id="showSkinBtn" data-skin-modal="skinModal" title="Посмотреть скин">?</div></div>
                         </div>
 
 
@@ -707,18 +694,18 @@
                         </div>
                     </div>
                     <div class="wheel-skin-modal" id="skinModal">
-                        <div class="wheel-modal-content">
-                            <span class="wheel-modal-close" id="closeModal">✕</span>
+                        <div class="wheel-modal-content liquid-glass">
+                            <span class="wheel-modal-close liquid-glass" id="closeModal">✕</span>
                             <h2 class="wheel-modal-title">✦ ОСОБЕННЫЙ СКИН ✦</h2>
                             <div class="wheel-skin-preview"><img src="https://static.wikia.nocookie.net/59310fd4-7c46-4895-930e-6cea7982a142/scale-to-width/755" alt="Special Skin"></div>
-                            <p class="wheel-skin-description">✨ Легендарный скин дракона<br><strong>×250 МНОЖИТЕЛЬ</strong></p>
+                            <p class="wheel-skin-description">★ Легендарный скин дракона<br><strong>×250 МНОЖИТЕЛЬ</strong></p>
                             <div class="wheel-multiplier">×250</div>
                         </div>
                     </div>
                     <!-- Просмотр призрачного скина колеса -->
                     <div class="wheel-skin-modal" id="ghostSkinModal">
-                        <div class="wheel-modal-content">
-                            <span class="wheel-modal-close" id="closeGhostModal">✕</span>
+                        <div class="wheel-modal-content liquid-glass">
+                            <span class="wheel-modal-close liquid-glass" id="closeGhostModal">✕</span>
                             <h2 class="wheel-modal-title">👻 ПРИЗРАК КОЛЕСА 👻</h2>
                             <div class="wheel-skin-preview"><img id="ghostSkinPreviewImg" alt="Ghost Skin"></div>
                             <p class="wheel-skin-description">👻 Призрачный скин из колеса<br><strong>×35 МНОЖИТЕЛЬ</strong></p>
@@ -727,7 +714,7 @@
                     </div>
 
                     <div style="text-align: center; margin-top: 20px;">
-                        <button class="glass-btn" id="wheelBackBtn">← Назад</button>
+                        <button class="glass-btn liquid-glass" id="wheelBackBtn">← Назад</button>
                     </div>
                 </div>
             </div>
@@ -736,7 +723,7 @@
 
     <div id="playerProfileModal" class="player-profile-modal">
         <div class="player-profile-card liquid-glass">
-            <button class="profile-close" id="closeProfileModal">✕</button>
+            <button class="profile-close liquid-glass" id="closeProfileModal">✕</button>
             <div class="pp-head">
                 <h2 class="pp-name" id="modalUsername">Игрок</h2>
                 <div class="pp-level">Уровень: <span id="modalLevel">1</span></div>
@@ -755,7 +742,7 @@
 
     <div id="exchangeModal" class="exchange-modal">
         <div class="exchange-card liquid-glass">
-            <button class="exchange-close" id="exchangeCloseBtn">✕</button>
+            <button class="exchange-close liquid-glass" id="exchangeCloseBtn">✕</button>
             <h2 class="exchange-title" id="exchangeTitle">ОБМЕН ВАЛЮТ</h2>
             <div class="exchange-rate" id="exchangeRate">1 <img src="assets/dilick.png" onerror="this.onerror=null;this.src='https://i.pinimg.com/736x/df/49/fd/df49fd562d564016dcc4070b5e83c521.jpg';" class="dilic-icon" alt="дилики"> = 500 <img src="assets/money.png" onerror="this.onerror=null;this.src='https://avatars.mds.yandex.net/i?id=d2747e92b4fb93d8cee0b3582cb46ea6_l-5332707-images-thumbs&n=13';" class="dilic-icon" alt="деньги"></div>
             <div class="exchange-direction" id="exchangeDirection"></div>
@@ -763,11 +750,11 @@
                 <label id="exchangeInputLabel">Сколько отдаёшь:</label>
                 <input type="number" id="exchangeInput" class="glass-input" placeholder="0" min="0">
                 <div class="exchange-quick-btns">
-                    <button class="exchange-quick-btn" data-quick="100">100</button>
-                    <button class="exchange-quick-btn" data-quick="1000">1K</button>
-                    <button class="exchange-quick-btn" data-quick="10000">10K</button>
-                    <button class="exchange-quick-btn" data-quick="100000">100K</button>
-                    <button class="exchange-quick-btn" data-quick="max">MAX</button>
+                    <button class="exchange-quick-btn liquid-glass" data-quick="100">100</button>
+                    <button class="exchange-quick-btn liquid-glass" data-quick="1000">1K</button>
+                    <button class="exchange-quick-btn liquid-glass" data-quick="10000">10K</button>
+                    <button class="exchange-quick-btn liquid-glass" data-quick="100000">100K</button>
+                    <button class="exchange-quick-btn liquid-glass" data-quick="max">MAX</button>
                 </div>
             </div>
             <div class="exchange-result">
@@ -775,29 +762,29 @@
                 <div class="exchange-result-value" id="exchangeResultValue">0</div>
             </div>
             <div class="exchange-balance"><span>У тебя: <strong id="exchangeBalanceFrom">0</strong></span></div>
-            <button class="exchange-confirm-btn" id="exchangeConfirmBtn">ОБМЕНЯТЬ</button>
+            <button class="exchange-confirm-btn liquid-glass" id="exchangeConfirmBtn">ОБМЕНЯТЬ</button>
         </div>
     </div>
 
     <div id="buyLevelsModal" class="buy-levels-modal">
         <div class="buy-levels-card liquid-glass">
-            <button class="buy-levels-close" id="buyLevelsCloseBtn">✕</button>
+            <button class="buy-levels-close liquid-glass" id="buyLevelsCloseBtn">✕</button>
             <h2 class="buy-levels-title">⬆️ КУПИТЬ УРОВНИ</h2>
             <p class="buy-levels-subtitle">Прокачай сезонный пропуск мгновенно!</p>
             <div class="buy-levels-balance">У тебя: <strong id="buyLevelsBalance">0</strong> <img src="assets/dilick.png" onerror="this.onerror=null;this.src='https://i.pinimg.com/736x/df/49/fd/df49fd562d564016dcc4070b5e83c521.jpg';" class="dilic-icon" alt="дилики"></div>
             <div class="buy-levels-grid">
-                <div class="buy-level-card" data-levels="1">
+                <div class="buy-level-card liquid-glass" data-levels="1">
                     <div class="buy-level-badge">+1</div>
                     <div class="buy-level-name">УРОВЕНЬ</div>
                     <div class="buy-level-price"><img src="assets/dilick.png" onerror="this.onerror=null;this.src='https://i.pinimg.com/736x/df/49/fd/df49fd562d564016dcc4070b5e83c521.jpg';" class="dilic-icon" alt="дилики"> <span>5 000</span></div>
                 </div>
-                <div class="buy-level-card best" data-levels="10">
+                <div class="buy-level-card best liquid-glass" data-levels="10">
                     <div class="buy-level-badge">+10</div>
                     <div class="buy-level-name">УРОВНЕЙ</div>
                     <div class="buy-level-price"><img src="assets/dilick.png" onerror="this.onerror=null;this.src='https://i.pinimg.com/736x/df/49/fd/df49fd562d564016dcc4070b5e83c521.jpg';" class="dilic-icon" alt="дилики"> <span>45 000</span></div>
                     <div class="buy-level-save">-10% 🎁</div>
                 </div>
-                <div class="buy-level-card super" data-levels="50">
+                <div class="buy-level-card super liquid-glass" data-levels="50">
                     <div class="buy-level-badge">+50</div>
                     <div class="buy-level-name">УРОВНЕЙ</div>
                     <div class="buy-level-price"><img src="assets/dilick.png" onerror="this.onerror=null;this.src='https://i.pinimg.com/736x/df/49/fd/df49fd562d564016dcc4070b5e83c521.jpg';" class="dilic-icon" alt="дилики"> <span>200 000</span></div>
@@ -807,8 +794,29 @@
         </div>
     </div>
     
-    <script src="liquid-glass-toggle.js?v=0.1.28"></script>
-    <script src="script.js?v=0.1.28"></script>
+    <!-- Престиж модалка -->
+    <div class="prestige-modal" id="prestigeModal">
+        <div class="prestige-modal-overlay"></div>
+        <div class="prestige-modal-content glass-card liquid-glass">
+            <button class="prestige-modal-close" id="prestigeModalClose">&times;</button>
+            <div class="prestige-modal-header">
+                <span class="prestige-modal-icon">★</span>
+                <h2 class="section-title">Престиж</h2>
+            </div>
+            <div class="prestige-modal-body" id="prestigeModalBody"></div>
+        </div>
+    </div>
+    
+    <!-- Модалка оффлайн-дохода -->
+    <div class="offline-modal" id="offlineModal">
+        <div class="offline-modal-overlay"></div>
+        <div class="offline-modal-content glass-card liquid-glass">
+            <div class="offline-modal-body" id="offlineModalBody"></div>
+        </div>
+    </div>
+    
+    <script src="liquid-glass-toggle.js?v=0.1.39"></script>
+    <script src="script.js?v=0.1.39"></script>
 
 </body>
 </html>

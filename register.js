@@ -203,7 +203,7 @@ class UserManager {
             };
             
             await newUserRef.set(userData);
-            console.log('✅ Новый пользователь создан:', username, 'ID:', newUserRef.key);
+            console.log('✔ Новый пользователь создан:', username, 'ID:', newUserRef.key);
             return { success: true, message: 'Регистрация успешна' };
         } catch (error) {
             console.error('❌ Ошибка регистрации:', error);
@@ -223,7 +223,7 @@ class UserManager {
 
             const userData = found.data;
             const userId = found.id;
-            console.log('✅ Найден пользователь:', userData.username, 'ID:', userId);
+            console.log('✔ Найден пользователь:', userData.username, 'ID:', userId);
 
             if (userData.password !== password) {
                 console.log('❌ Пароль не совпадает');
@@ -235,7 +235,7 @@ class UserManager {
             // запоминаем связку ником->ID: следующий вход с этого устройства будет мгновенным
             AUTH.remember(userData.username, userId);
 
-            console.log('✅ Вход выполнен для:', userData.username);
+            console.log('✔ Вход выполнен для:', userData.username);
             return { success: true, message: 'Вход выполнен', userId: userId, userData: userData };
         } catch (error) {
             console.error('❌ Ошибка входа:', error);
@@ -294,7 +294,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const result = await userManager.register(username, password);
         
         if (result.success) {
-            alert('✅ Регистрация успешна! Теперь войдите.');
+            alert('✔ Регистрация успешна! Теперь войдите.');
             loginTab.click();
             document.getElementById('loginUsername').value = username;
             document.getElementById('loginPassword').value = '';
@@ -327,7 +327,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         
         if (result.success) {
-            console.log('✅ Перенаправление в игру...');
+            console.log('✔ Перенаправление в игру...');
             window.location.href = 'index.html';
         } else {
             alert('❌ ' + result.message);

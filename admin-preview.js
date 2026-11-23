@@ -28,7 +28,7 @@ const UPDATES = [
 
 /* ---------- темы экрана работ ---------- */
 const SCREEN_THEMES = {
-  classic: { name: 'Обычные', emoji: '🔧', decor: '⚙️✨🔧' },
+  classic: { name: 'Обычные', emoji: '🔧', decor: '⚙️★🔧' },
   halloween: { name: 'Хэллоуин', emoji: '🎃', decor: '🕸️🍬🕷️' }
 };
 
@@ -148,7 +148,7 @@ $('modal').addEventListener('click', e => {
   if (e.target.closest('[data-m="ok"]')) { $('modal').classList.remove('on'); if (modalCb) modalCb(); }
 });
 
-const LOGICON = { ok: '✅', warn: '⚠️', sync: '🔄', err: '⛔' };
+const LOGICON = { ok: '✔', warn: '⚠️', sync: '🔄', err: '⛔' };
 function addLog(type, msg) {
   S.log.unshift({ t: Date.now(), type, msg });
   S.log = S.log.slice(0, 30);
@@ -268,7 +268,7 @@ function createGlassSelect(o) {
   render();
   return { value: () => value, set: v => { value = v; render(); } };
 }
-const REWARD_OPTS = [{ v: 'dilicks', l: 'Дилики', e: '💎' }, { v: 'money', l: 'Деньги', e: '💰' }, { v: 'skin', l: 'Скин', e: '✨' }];
+const REWARD_OPTS = [{ v: 'dilicks', l: 'Дилики', e: '💎' }, { v: 'money', l: 'Деньги', e: '💰' }, { v: 'skin', l: 'Скин', e: '★' }];
 const giveOpts = [{ v: 'dilicks', l: 'Дилики', e: '💎' }, { v: 'money', l: 'Деньги', e: '💰' }];
 let rewardType = 'dilicks';
 let giveAllType = 'dilicks';
@@ -300,7 +300,7 @@ function cardUpd(u) {
       <button class="btn xs solid" data-act="sync" data-id="${u.id}">🔄 СИНХРО</button>
       ${st.active
         ? `<button class="btn xs danger" data-act="remove" data-id="${u.id}">⏹ Убрать обнову</button>`
-        : `<button class="btn xs ok" data-act="enable" data-id="${u.id}">✅ Включить обнову</button>`}
+        : `<button class="btn xs ok" data-act="enable" data-id="${u.id}">✔ Включить обнову</button>`}
       <span class="hint" style="margin-left:auto">${st.scheduled ? 'запланирована: катсцена пойдёт, когда таймер закончится' : (st.active ? 'обнова видна игрокам' : 'скрыта — в игре нет ничего из этой обновы')}</span>
     </div>
   </div>`;
@@ -465,7 +465,7 @@ function renderEvents() {
     `<div class="top-li"><span class="r">${['🥇', '', '🥉'][i] || i + 1}</span><span class="n">${esc(p.n)}${p.id === ADMIN_UID ? ' 👑' : ''}</span><span class="v">${fmt(p.v)}</span></div>`).join('')
     : '<div class="empty">Пока нет участников</div>';
 
-  $('halloweenTopPaidInfo').textContent = hw.paidTop ? '✅ Награды топ-3 уже выданы' : 'Награды ещё не выданы';
+  $('halloweenTopPaidInfo').textContent = hw.paidTop ? '✔ Награды топ-3 уже выданы' : 'Награды ещё не выданы';
 
   $('whLeft').textContent = wh.active ? clock(Math.max(0, wh.endsAt - now)) : 'стоп';
   $('whBar').style.width = wh.active ? Math.min(100, Math.max(2, (wh.endsAt - now) / Math.max(1, wh.total) * 100)) + '%' : '0%';
@@ -737,7 +737,7 @@ $('giveRewardBtn').addEventListener('click', () => {
 });
 
 /* награда в реальную базу: только своё поле, через transaction */
-const REWARD_LABEL = { dilicks: '💎 диликов', money: '💰 денег', skin: '✨ скин' };
+const REWARD_LABEL = { dilicks: '💎 диликов', money: '💰 денег', skin: '★ скин' };
 function giveReward(u, type, amount) {
   if (!FS.db) {
     addLog('warn', `Локально: ${u.name} → ${fmt(amount)} ${REWARD_LABEL[type]}`);
@@ -789,7 +789,7 @@ function giveAllBatch(ids, field, amount, i) {
 function renderPills() {
   const now = Date.now(), u = activeUpd(), work = screenRunning();
   $('pillUpd').className = 'currency' + (u ? ' on' : '');
-  $('pillUpdT').textContent = u ? (u.theme === 'halloween' ? '🎃 Хэллоуин' : '✨ обнова') : 'обнов нет';
+  $('pillUpdT').textContent = u ? (u.theme === 'halloween' ? '🎃 Хэллоуин' : '★ обнова') : 'обнов нет';
   $('ncUpd').className = 'nav-count' + (u ? '' : ' off');
   $('ncUpd').textContent = u ? 'в игре' : 'нет';
 

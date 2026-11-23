@@ -288,7 +288,7 @@
             <div class="prize-item"><span class="prize-dot" style="background:#ef6c00;"></span><span class="prize-text"><strong>25%</strong> 8500💰</span></div>
             <div class="prize-item"><span class="prize-dot" style="background:#d32f2f;"></span><span class="prize-text"><strong>15%</strong> 11500💰</span></div>
             <div class="prize-item"><span class="prize-dot" style="background:#7b1fa2;"></span><span class="prize-text"><strong>5%</strong> 5000 <img src="assets/dilick.png" onerror="this.onerror=null;this.src='https://i.pinimg.com/736x/df/49/fd/df49fd562d564016dcc4070b5e83c521.jpg';" class="dilic-icon" alt="дилики"></span></div>
-            <div class="prize-item"><span class="prize-dot" style="background:#c2185b;"></span><span class="prize-text"><strong>2.5%</strong> СКИН ✨</span></div>
+            <div class="prize-item"><span class="prize-dot" style="background:#c2185b;"></span><span class="prize-text"><strong>2.5%</strong> СКИН ★</span></div>
         </div>
         
         <a href="events.html" class="back-link">← Назад к ивентам</a>
@@ -435,7 +435,7 @@
             if (prize.type === 'skin') {
                 if (!userData.inventory.includes(SKIN_ID)) {
                     userData.inventory.push(SKIN_ID);
-                    resultHTML = '✨ ОСОБЕННЫЙ СКИН ✨';
+                    resultHTML = '★ ОСОБЕННЫЙ СКИН ★';
                     await firebase.database().ref('users/' + userId).update({ inventory: userData.inventory });
                     alert('🎉 Поздравляем! Вы получили легендарный скин дракона с множителем x250!');
                 } else {
