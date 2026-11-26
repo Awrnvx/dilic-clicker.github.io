@@ -5,14 +5,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
     <title>Dilic Clicker - Игра с кликерами</title>
     <!-- ?v= — сброс кеша: Telegram Desktop подолгу держит старые style.css и script.js -->
-    <link rel="stylesheet" href="style.css?v=0.1.39">
+    <link rel="stylesheet" href="style.css?v=0.1.42">
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
-    <script src="firebase-config.js?v=0.1.39"></script>
+    <script src="firebase-config.js?v=0.1.42"></script>
     <!-- Иконки валют встроены в код: на телефоне в Telegram WebView
          внешние картинки и файлы из assets не загружаются. -->
-    <script src="currency-icons.js?v=0.1.39"></script>
+    <script src="currency-icons.js?v=0.1.42"></script>
     <script>
         const telegram = window.Telegram.WebApp;
         telegram.ready();
@@ -123,11 +123,11 @@
             <div class="nav-links">
                 <button class="nav-btn liquid-glass active" data-tab="main"><span class="nav-text">Главная</span></button>
                 <button class="nav-btn liquid-glass" data-tab="shop"><span class="nav-text">Магазин</span></button>
+                <button class="nav-btn liquid-glass" data-tab="memecoin"><span class="nav-text">Мем-коин</span></button>
                 <button class="nav-btn liquid-glass" data-tab="inventory"><span class="nav-text">Инвентарь</span></button>
                 <button class="nav-btn liquid-glass" data-tab="profile"><span class="nav-text">Профиль</span></button>
                 <button class="nav-btn liquid-glass" data-tab="settings"><span class="nav-text">Настройки</span></button>
                 <button class="nav-btn liquid-glass" data-tab="streak"><span class="nav-text">Стрик 🔥</span></button>
-                <button class="nav-btn liquid-glass" data-tab="season"><span class="nav-text">Сезон</span></button>
                 <button class="nav-btn liquid-glass" data-tab="leaderboard"><span class="nav-text">Лидеры</span></button>
                 <button class="nav-btn liquid-glass" data-tab="events"><span class="nav-text">Ивенты 📅</span></button>
             </div>
@@ -139,7 +139,7 @@
                 <div class="user-info-bottom">
                     <span class="user-name-wrap">
                         <span id="usernameDisplay"></span>
-                        <span class="streak-badge" id="headerStreakBadge" title="Стрик подряд">🔥: 0</span>
+                        <span class="streak-badge" id="headerStreakBadge" title="Стрик подряд">🔥0</span>
                     </span>
                     <span class="currency liquid-glass currency-clickable" id="moneyCurrencyBtn">
                         <img src="https://avatars.mds.yandex.net/i?id=d2747e92b4fb93d8cee0b3582cb46ea6_l-5332707-images-thumbs&n=13" alt="Money" class="currency-icon">
@@ -371,6 +371,7 @@
                     <button class="inv-filter-btn active liquid-glass" type="button" data-filter="all">ВСЕ</button>
                     <button class="inv-filter-btn liquid-glass" type="button" data-filter="boosts">БУСТЫ</button>
                     <button class="inv-filter-btn liquid-glass" type="button" data-filter="promo">ПРОМО</button>
+                    <button class="inv-filter-btn liquid-glass" type="button" data-filter="season">СЕЗОН</button>
                 </div>
                 <div class="shop-grid" id="shopGrid">
                 </div>
@@ -430,9 +431,42 @@
                     <div class="active-promocodes glass-card liquid-glass"><h3>Доступные промокоды</h3><div class="promocodes-list" id="promocodesList"></div></div>
                     <div class="promocodes-history glass-card liquid-glass"><h3>История активаций</h3><div class="history-list" id="promocodesHistory"></div></div>
                 </div>
+                <div class="season-section" id="season" style="display:none;">
+                    <div class="season-pass-wrapper">
+                        <div class="season-header glass-card liquid-glass">
+                            <h2 class="season-title">🎫 СЕЗОННЫЙ ПРОПУСК</h2>
+                            <p class="season-subtitle">Сезон 1: Диликовый рассвет</p>
+                            <div class="season-progress-block">
+                                <div class="season-progress-info">
+                                    <span>Уровень <span id="seasonLevel">1</span> / 50</span>
+                                    <span id="seasonExpText">0 / 100 XP</span>
+                                </div>
+                                <div class="progress-bar liquid-glass"><div class="progress-fill" id="seasonProgress"></div></div>
+                            </div>
+                            <div class="season-actions">
+                                <button class="glass-btn premium-btn liquid-glass" id="buyPremiumBtn">
+                                    <span id="premiumBtnText"><img src="assets/dilick.png" onerror="this.onerror=null;this.src='https://i.pinimg.com/736x/df/49/fd/df49fd562d564016dcc4070b5e83c521.jpg';" class="dilic-icon" alt="дилики"> КУПИТЬ ПРЕМИУМ — 15000</span>
+                                </button>
+                                <button class="glass-btn level-btn liquid-glass" id="buyLevelBtn">
+                                    <span id="buyLevelText">⬆️ КУПИТЬ УРОВНИ</span>
+                                </button>
+                                <button class="glass-btn claim-all-btn liquid-glass" id="claimAllBtn">
+                                    🎁 СОБРАТЬ ВСЁ
+                                </button>
+                            </div>
+                        </div>
+                        <div class="season-track-wrapper glass-card liquid-glass">
+                            <button class="season-scroll-btn left liquid-glass" id="seasonScrollLeft">‹</button>
+                            <button class="season-scroll-btn right liquid-glass" id="seasonScrollRight">›</button>
+                            <div class="season-track-scroll" id="seasonTrackScroll">
+                                <div class="season-track" id="seasonTrack"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </div>
 
-             <div id="inventory" class="tab">
+            <div id="inventory" class="tab">
                 <h2 class="section-title">Инвентарь скинов</h2>
                 <div class="inv-filters">
                     <button class="inv-filter-btn active liquid-glass" type="button" data-filter="all">ВСЕ СКИНЫ</button>
@@ -508,39 +542,13 @@
                 </div>
             </div>
 
-            <div id="season" class="tab">
-                <div class="season-pass-wrapper">
-                    <div class="season-header glass-card liquid-glass">
-                        <h2 class="season-title">🎫 СЕЗОННЫЙ ПРОПУСК</h2>
-                        <p class="season-subtitle">Сезон 1: Диликовый рассвет</p>
-                        <div class="season-progress-block">
-                            <div class="season-progress-info">
-                                <span>Уровень <span id="seasonLevel">1</span> / 50</span>
-                                <span id="seasonExpText">0 / 100 XP</span>
-                            </div>
-                            <div class="progress-bar liquid-glass"><div class="progress-fill" id="seasonProgress"></div></div>
-                        </div>
-                        <div class="season-actions">
-                            <button class="glass-btn premium-btn liquid-glass" id="buyPremiumBtn">
-                                <span id="premiumBtnText"><img src="assets/dilick.png" onerror="this.onerror=null;this.src='https://i.pinimg.com/736x/df/49/fd/df49fd562d564016dcc4070b5e83c521.jpg';" class="dilic-icon" alt="дилики"> КУПИТЬ ПРЕМИУМ — 15000</span>
-                            </button>
-                            <button class="glass-btn level-btn liquid-glass" id="buyLevelBtn">
-                                <span id="buyLevelText">⬆️ КУПИТЬ УРОВНИ</span>
-                            </button>
-                            <button class="glass-btn claim-all-btn liquid-glass" id="claimAllBtn">
-                                🎁 СОБРАТЬ ВСЁ
-                            </button>
-                        </div>
-                    </div>
-                    <div class="season-track-wrapper glass-card liquid-glass">
-                        <button class="season-scroll-btn left liquid-glass" id="seasonScrollLeft">‹</button>
-                        <button class="season-scroll-btn right liquid-glass" id="seasonScrollRight">›</button>
-                        <div class="season-track-scroll" id="seasonTrackScroll">
-                            <div class="season-track" id="seasonTrack"></div>
-                        </div>
-                    </div>
+            <div id="memecoin" class="tab">
+                <div class="memecoin-placeholder glass-card liquid-glass">
+                    <h2>Мем-коин</h2>
+                    <p class="memecoin-desc">Раздел в разработке. Скоро здесь появится ваша мем-коин монета!</p>
                 </div>
             </div>
+
 
             <div id="leaderboard" class="tab">
                 <div class="lb-wrap">
@@ -815,8 +823,8 @@
         </div>
     </div>
     
-    <script src="liquid-glass-toggle.js?v=0.1.39"></script>
-    <script src="script.js?v=0.1.39"></script>
+    <script src="liquid-glass-toggle.js?v=0.1.42"></script>
+    <script src="script.js?v=0.1.42"></script>
 
 </body>
 </html>

@@ -1172,6 +1172,10 @@ class ClickerGame {
                     // Секция промо в магазине
                     const promoSection = document.querySelector('#shop .promo-section');
                     if (promoSection) promoSection.style.display = filter === 'promo' ? '' : 'none';
+                    // Секция сезона в магазине
+                    const seasonSection = document.getElementById('season');
+                    if (seasonSection) seasonSection.style.display = filter === 'season' ? '' : 'none';
+                    if (filter === 'season') this._openSeasonInView();
                 } else {
                     // Фильтр инвентаря
                     this.inventoryFilter = filter;
@@ -1305,20 +1309,12 @@ class ClickerGame {
             // Скрыть промо-секцию если фильтр не promo
             const promoSec = document.querySelector('#shop .promo-section');
             if (promoSec && this.shopFilter !== 'promo') promoSec.style.display = 'none';
+            // Показать/скрыть сезонную секцию по текущему фильтру
+            const seasonSec = document.getElementById('season');
+            if (seasonSec) seasonSec.style.display = this.shopFilter === 'season' ? '' : 'none';
+            if (this.shopFilter === 'season') this._openSeasonInView();
         }
         if (tabId === 'promocodes') { this.switchTab('shop'); }
-        if (tabId === 'season') {
-            this.updateSeasonUI();
-            if (this._seasonAutoScrollFrame) cancelAnimationFrame(this._seasonAutoScrollFrame);
-            this._seasonAutoScrollFrame = requestAnimationFrame(() => {
-                const sc = document.getElementById('seasonTrackScroll');
-                const cur = document.querySelector('.season-tier-column.current');
-                if (!sc || !cur) return;
-                sc.scrollLeft = Math.max(0, cur.offsetLeft - (sc.clientWidth / 2) + (cur.clientWidth / 2));
-                this._seasonAutoScrollFrame = null;
-            });
-            setTimeout(() => this.updateScrollButtons(), 200);
-        }
         if (tabId === 'leaderboard') {
             const activeTab = document.querySelector('.leaderboard-tabs .active');
             this.updateLeaderboard(activeTab ? activeTab.dataset.leaderboard : 'clicks');
@@ -1328,6 +1324,19 @@ class ClickerGame {
     }
 
     // ===== СЕЗОННЫЙ ПРОПУСК (MAX_SEASON_LEVEL УРОВНЕЙ) =====
+    _openSeasonInView() {
+        this.updateSeasonUI();
+        if (this._seasonAutoScrollFrame) cancelAnimationFrame(this._seasonAutoScrollFrame);
+        this._seasonAutoScrollFrame = requestAnimationFrame(() => {
+            const sc = document.getElementById('seasonTrackScroll');
+            const cur = document.querySelector('.season-tier-column.current');
+            if (!sc || !cur) return;
+            sc.scrollLeft = Math.max(0, cur.offsetLeft - (sc.clientWidth / 2) + (cur.clientWidth / 2));
+            this._seasonAutoScrollFrame = null;
+        });
+        setTimeout(() => this.updateScrollButtons(), 200);
+    }
+
     getSeasonExpNeeded(level) {
         if (level <= 10) return 100 + (level - 1) * 50;
         if (level <= 50) return 600 + (level - 11) * 46;
@@ -1623,10 +1632,11 @@ class ClickerGame {
         const container = document.getElementById('seasonTrack');
         if (!container) return;
 
-        // Ленту из 150 колонок строим не во время старта игры (когда грузится интерфейс
-        // и профиль), а когда браузер свободен и вкладка «Сезон» реально показана.
-        const seasonTab = document.getElementById('season');
-        const tabVisible = !!seasonTab && seasonTab.classList.contains('active');
+        // Сезон внутри вкладки «Магазин» — ждём, пока фильтр «СЕЗОН» реально показан.
+        const seasonBlock = document.getElementById('season');
+        const shopTab = document.getElementById('shop');
+        const tabVisible = !!seasonBlock && seasonBlock.style.display !== 'none'
+            && !!shopTab && shopTab.classList.contains('active');
         if (!this._tiersRendered && !tabVisible) {
             if (!this._tiersDeferScheduled) {
                 this._tiersDeferScheduled = true;

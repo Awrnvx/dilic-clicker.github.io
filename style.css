@@ -3832,8 +3832,8 @@ a {
     .nav-btn[data-tab="streak"]::before {
         content: "🔥";
     }
-    .nav-btn[data-tab="season"]::before {
-        content: "🎫";
+    .nav-btn[data-tab="memecoin"]::before {
+        content: "🪙";
     }
     .nav-btn[data-tab="promocodes"]::before {
         content: "🎁";
@@ -6612,7 +6612,7 @@ body.no-liquid-animations .nav-toggle-btn::before {
     body.no-liquid-animations .nav-btn[data-tab="profile"]::before { content: "👤" !important; }
     body.no-liquid-animations .nav-btn[data-tab="settings"]::before { content: "⚙️" !important; }
     body.no-liquid-animations .nav-btn[data-tab="streak"]::before { content: "🔥" !important; }
-    body.no-liquid-animations .nav-btn[data-tab="season"]::before { content: "🎫" !important; }
+    body.no-liquid-animations .nav-btn[data-tab="memecoin"]::before { content: "🪙" !important; }
     body.no-liquid-animations .nav-btn[data-tab="promocodes"]::before { content: "🎁" !important; }
     body.no-liquid-animations .nav-btn[data-tab="leaderboard"]::before { content: "🏆" !important; }
     body.no-liquid-animations .nav-btn[data-tab="events"]::before { content: "📅" !important; }
@@ -7138,7 +7138,8 @@ body.no-liquid-animations .nav-toggle-btn::before {
     box-shadow: 0 5px 20px rgba(0, 0, 0, 0.4), 0 0 15px rgba(255, 215, 0, 0.3);
     line-height: 1; padding-bottom: 3px;
 }
-.season-scroll-btn:hover { background: rgba(255, 215, 0, 0.2); transform: translateY(-50%) scale(1.1); }
+.season-scroll-btn:not(:disabled):hover { background: rgba(255, 215, 0, 0.2); transform: translateY(-50%) scale(1.1); opacity: 0.85; }
+.season-scroll-btn.liquid-glass:not(:disabled):hover { background: rgba(255, 255, 255, 0.05); border-color: rgba(255, 255, 255, 0.15); box-shadow: 0 8px 20px -8px rgba(0, 0, 0, 0.3), 0 0 0 0.5px rgba(255, 255, 255, 0.15) inset; transform: translateY(-50%) scale(1.1); opacity: 0.85; }
 .season-scroll-btn.left { left: 10px; }
 .season-scroll-btn.right { right: 10px; }
 .season-scroll-btn:disabled { opacity: 0.3; cursor: not-allowed; }
@@ -7517,8 +7518,8 @@ body.no-liquid-animations .nav-toggle-btn::before {
         top: 50% !important;
         transform: translateY(-50%) !important;
     }
-    .season-scroll-btn:hover,
-    .season-scroll-btn:active { transform: translateY(-50%) !important; }
+    .season-scroll-btn:not(:disabled):hover,
+    .season-scroll-btn:not(:disabled):active { transform: translateY(-50%) scale(1.1) !important; opacity: 0.85; }
     .season-scroll-btn.left { left: 3px; }
     .season-scroll-btn.right { right: 3px; }
     
@@ -9039,7 +9040,8 @@ body.no-liquid-animations .upd-finale { display: none !important; }
     box-shadow: 0 5px 20px rgba(0, 0, 0, 0.4), 0 0 15px rgba(255, 215, 0, 0.3);
     line-height: 1; padding-bottom: 2px;
 }
-.weekly-streak-scroll-btn:hover { background: rgba(255, 215, 0, 0.2); transform: translateY(-50%) scale(1.1); }
+.weekly-streak-scroll-btn:not(:disabled):hover { background: rgba(255, 215, 0, 0.2); transform: translateY(-50%) scale(1.1); opacity: 0.85; }
+.weekly-streak-scroll-btn.liquid-glass:not(:disabled):hover { background: rgba(255, 255, 255, 0.05); border-color: rgba(255, 255, 255, 0.15); box-shadow: 0 8px 20px -8px rgba(0, 0, 0, 0.3), 0 0 0 0.5px rgba(255, 255, 255, 0.15) inset; transform: translateY(-50%) scale(1.1); opacity: 0.85; }
 .weekly-streak-scroll-btn.left { left: 6px; }
 .weekly-streak-scroll-btn.right { right: 6px; }
 .weekly-streak-scroll-btn:disabled { opacity: 0.3; cursor: not-allowed; }
