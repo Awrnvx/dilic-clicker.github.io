@@ -60,6 +60,13 @@ class ClickerGame {
         this.lastBubbleTime = 0;
         this.settings = null;
         this.wheel = null;
+        // Мем-коин DMC: состояние узла + подписка Firebase.
+        // Узел может жить по одному из путей — читаем все и берём свежайший.
+        this.memecoinState = null;
+        this.mcPath = null;
+        this.mcPaths = ['memecoin', 'events/memecoin'];
+        this._mcDbReady = false;
+        this._mcBusy = false;
         this.compensationShown = false;
         this.isLoaded = false;
         this.CREATOR_ID = typeof CREATOR_ID !== 'undefined' ? CREATOR_ID : "-OrjRkQiw3TQyxJjMi4i";
@@ -207,8 +214,9 @@ class ClickerGame {
             'URAGAN100': { code: 'URAGAN100', reward: { money: 0, dilicks: 1000 }, description: '1000 диликов для урагана!', maxActivations: 1, expiryDate: null }
         };
         // ===== РЕТЕНШЕН-КОНСТАНТЫ =====
-        this.STREAK_MAX          = 7;
-        this.WEEKLY_STREAK_DAYS  = 7;
+        this.STREAK_DAYS_PER_WEEK = 7;                   // дней в одной неделе стрика
+        this.STREAK_WEEK_MULT     = 2;                   // награды недели ×2 каждую новую неделю
+        this.WEEKLY_STREAK_DAYS   = this.STREAK_DAYS_PER_WEEK; // совместимость старых ссылок
         this.OFFLINE_CAP_MS      = 8 * 60 * 60 * 1000;  // 8 часов накопления
         this.OFFLINE_MIN_MS      = 5000;                 // 5 секунд минимум (показывать модалку и при коротком выходе)
         this.OFFLINE_EFFICIENCY  = 0.3;                  // 30% скорости автокликера
@@ -546,7 +554,7 @@ class ClickerGame {
     applyDailyMigrations() {
         // Ежедневный стрик
         if (!this.userData.dailyStreak) this.userData.dailyStreak = { lastClaimDate: 0, currentStreak: 0, maxStreak: 0 };
-        // Стрик подряд (дни 1..7, сброс при пропуске)
+        // Стрик подряд (дни 1, 2, 3 ... без предела). Пропуск дня — сброс на 1.
         if (!this.userData.weeklyStreak || this.userData.weeklyStreak.currentStreak === undefined) {
             this.userData.weeklyStreak = { currentStreak: 0, maxStreak: 0, claimed: [], lastClaimDate: 0 };
         }
@@ -617,10 +625,10 @@ class ClickerGame {
         const y = new Date(Date.now() - 86400000);
         const yk = y.getFullYear() + '-' + String(y.getMonth() + 1).padStart(2, '0') + '-' + String(y.getDate()).padStart(2, '0');
         if (ws.lastClaimDate === yk) {
-            // заходил вчера — стрик продолжается
-            ws.currentStreak = Math.min(ws.currentStreak + 1, this.WEEKLY_STREAK_DAYS);
+            // заходил вчера — стрик продолжается без потолка
+            ws.currentStreak += 1;
         } else {
-            // пропуск больше дня — сброс на первый
+            // пропуск дня — стрик начинается заново с первого дня
             ws.currentStreak = 1;
             ws.claimed = [];
         }
@@ -629,9 +637,9 @@ class ClickerGame {
         this.saveGame(true);
     }
 
-    // Награда за день стрика (1..7)
+    // Награда за день стрика (растёт каждую неделю ×2, без потолка)
     getStreakReward(streakDay) {
-        const rewards = [
+        const base = [
             { money: 500,    dilicks: 50,   label: '500 монет + 50 диликов' },
             { money: 1000,   dilicks: 100,  label: '1 000 монет + 100 диликов' },
             { money: 2000,   dilicks: 200,  label: '2 000 монет + 200 диликов' },
@@ -640,7 +648,15 @@ class ClickerGame {
             { money: 15000,  dilicks: 1500, label: '15 000 монет + 1 500 диликов' },
             { money: 30000,  dilicks: 3000, label: '30 000 монет + 3 000 диликов' }
         ];
-        return rewards[Math.min(streakDay - 1, rewards.length - 1)];
+        const dayInWeek = ((streakDay - 1) % this.STREAK_DAYS_PER_WEEK);
+        const week = Math.floor((streakDay - 1) / this.STREAK_DAYS_PER_WEEK) + 1;
+        const mult = Math.pow(this.STREAK_WEEK_MULT, week - 1);
+        const b = base[dayInWeek];
+        return {
+            money:   b.money   * mult,
+            dilicks: b.dilicks * mult,
+            label: b.label + ` (×${mult})`
+        };
     }
 
     claimStreakDay(day) {
@@ -666,8 +682,22 @@ class ClickerGame {
         const ws = this.getWeeklyStreak();
         const cur = ws.currentStreak;
 
+        // Определяем текущую неделю и первый день в ней
+        const week = Math.floor((cur - 1) / this.STREAK_DAYS_PER_WEEK) + 1;
+        const weekStart = (week - 1) * this.STREAK_DAYS_PER_WEEK + 1;
+        const weekEnd = weekStart + this.STREAK_DAYS_PER_WEEK - 1;
+
+        // Прогресс внутри текущей недели: забрано / 7
+        const claimedThisWeek = ws.claimed.filter(d => d >= weekStart && d <= weekEnd).length;
+        const progFill = document.getElementById('weeklyStreakProgress');
+        if (progFill) progFill.style.width = (claimedThisWeek / this.STREAK_DAYS_PER_WEEK * 100) + '%';
+
+        // Счётчик: «День X · Нед. Y»
+        const countEl = document.getElementById('weeklyStreakCount');
+        if (countEl) countEl.textContent = `День ${cur} · Нед. ${week}`;
+
         container.innerHTML = '';
-        for (let d = 1; d <= this.WEEKLY_STREAK_DAYS; d++) {
+        for (let d = weekStart; d <= weekEnd; d++) {
             const reward = this.getStreakReward(d);
             const claimed = ws.claimed.includes(d);
             const available = d === cur && !claimed;
@@ -695,11 +725,11 @@ class ClickerGame {
             cell.appendChild(icon);
             const val = document.createElement('div');
             val.className = 'weekly-tier-value';
-            val.textContent = reward.money.toLocaleString();
+            val.textContent = this.formatNumber(reward.money);
             cell.appendChild(val);
             const dil = document.createElement('div');
             dil.className = 'weekly-tier-dilicks';
-            dil.textContent = '+' + reward.dilicks;
+            dil.textContent = '+' + this.formatNumber(reward.dilicks);
             cell.appendChild(dil);
 
             if (claimed) {
@@ -725,12 +755,6 @@ class ClickerGame {
             container.appendChild(col);
         }
 
-        // Счётчик дней и прогресс
-        const count = ws.claimed.length;
-        const countEl = document.getElementById('weeklyStreakCount');
-        if (countEl) countEl.textContent = cur + ' / ' + this.WEEKLY_STREAK_DAYS;
-        const progFill = document.getElementById('weeklyStreakProgress');
-        if (progFill) progFill.style.width = Math.round(count / this.WEEKLY_STREAK_DAYS * 100) + '%';
         this.updateStreakBadges(cur);
     }
 
@@ -922,6 +946,8 @@ class ClickerGame {
                 if (!this.userData.clickerMastery) this.userData.clickerMastery = 0;
                 if (!this.userData.eventBooster) this.userData.eventBooster = 0;
                 if (!this.userData.seasonClaimed) this.userData.seasonClaimed = { free: [], premium: [] };
+                if (!Array.isArray(this.userData.seasonClaimed.free)) this.userData.seasonClaimed.free = [];
+                if (!Array.isArray(this.userData.seasonClaimed.premium)) this.userData.seasonClaimed.premium = [];
                 if (this.userData.seasonLevel > this.MAX_SEASON_LEVEL) this.userData.seasonLevel = this.MAX_SEASON_LEVEL;
                 if (!this.userData.seasonLevel) this.userData.seasonLevel = 1;
                 if (!this.userData.seasonExp) this.userData.seasonExp = 0;
@@ -979,6 +1005,7 @@ class ClickerGame {
             this.updateLeaderboard('clicks');
             this.initEventsPage();
             this.initHalloweenEvent();
+            this.initMemecoin();
             this.loadGlobalAnnouncements();
             this.initBanListener();
             this.initMaintenanceListener();
@@ -1320,6 +1347,12 @@ class ClickerGame {
             this.updateLeaderboard(activeTab ? activeTab.dataset.leaderboard : 'clicks');
         }
         if (tabId === 'events') this.showEventsList();
+        if (tabId === 'memecoin') {
+            this.renderMemecoin();
+            // Вкладка только что стала видимой — даём браузеру посчитать размеры
+            // контейнера и перерисовываем график под актуальную ширину.
+            setTimeout(() => this.renderMemecoinChart(), 60);
+        }
         this._invalidateRects();
     }
 
@@ -1372,26 +1405,35 @@ class ClickerGame {
         this.scheduleSeasonBarSync();
         if (leveledUp) {
             this._tiersStateKey = null;      // уровень изменился — лента обновится один раз
-            this._tiersRaceKey = null;
             this._uiCache.seasonLevel = null;
+            // Новый уровень = новые награды. Пересобираем ленту сразу,
+            // иначе кнопки/галочки появятся лишь после перезагрузки.
+            try { this.rebuildSeasonTiers(); } catch (e) { console.error('rebuildSeasonTiers:', e); }
             this.saveGame();
             this.showToast(`🎫 Новый уровень сезонного пропуска: ${this.userData.seasonLevel}!`, 'success');
         }
     }
 
-    // Лёгкая синхронизация прогресс-бара: не чаще одного раза на кадр
+    // Лёгкая синхронизация прогресс-бара: не чаще одного раза на кадр.
+    // Предыдущий кадр отменяем: если rAF не отработал (фоновая вкладка),
+    // старый id остался бы в _seasonBarFrame и бар не обновлялся бы никогда.
     scheduleSeasonBarSync() {
-        if (this._seasonBarFrame) return;
-        const run = () => {
-            this._seasonBarFrame = null;
+        if (typeof requestAnimationFrame === 'function') {
+            if (this._seasonBarFrame) cancelAnimationFrame(this._seasonBarFrame);
+            this._seasonBarFrame = requestAnimationFrame(() => {
+                this._seasonBarFrame = null;
+                this.syncSeasonBar();
+            });
+        } else {
             this.syncSeasonBar();
-        };
-        if (typeof requestAnimationFrame === 'function') this._seasonBarFrame = requestAnimationFrame(run);
-        else run();
+        }
     }
 
     syncSeasonBar() {
         if (!this.userData) return;
+        // Ссылки на элементы могли разойтись с DOM — подхватываем заново
+        if (!this.seasonProgress || !this.seasonProgress.isConnected) this.seasonProgress = document.getElementById('seasonProgress');
+        if (!this.seasonLevel || !this.seasonLevel.isConnected) this.seasonLevel = document.getElementById('seasonLevel');
         const level = this.userData.seasonLevel || 1;
         const exp = this.userData.seasonExp || 0;
         const maxLevel = this.MAX_SEASON_LEVEL;
@@ -1493,18 +1535,29 @@ class ClickerGame {
     // Локаль не задаём жёстко — формат остаётся ровно таким, как был.
      formatNumber(value) {
          const num = Number(value) || 0;
-         if (num < 10000000) return num.toLocaleString();
-         const suffixes = ['', '', 'M', 'B', 'QA', 'QI', 'S', 'O', 'N', 'D', 'U', 'Du'];
-         const tier = Math.floor(Math.log10(num) / 3);
+         if (num < 100000) return num.toLocaleString();
+         const suffixes = ['', 'K', 'M', 'B', 'QA', 'QI', 'S', 'O', 'N', 'D', 'U', 'Du'];
+         let tier = Math.floor(Math.log10(num) / 3);
          if (tier >= suffixes.length) return num.toExponential(2);
-         const scaled = num / Math.pow(10, tier * 3);
+         let scaled = num / Math.pow(10, tier * 3);
+         // 999 999 не должно превращаться в «1000K» — поднимаемся на разряд выше
+         if (scaled >= 999.95 && tier + 1 < suffixes.length) {
+             tier += 1;
+             scaled = num / Math.pow(10, tier * 3);
+         }
          return scaled.toFixed(1).replace(/\.0$/, '') + suffixes[tier];
      }
     
     async claimAllSeasonRewards() {
+        if (this._claimingAll) return;
+        this._claimingAll = true;
+        try {
         const level = this.userData.seasonLevel || 1;
         const premium = this.userData.premiumPass || false;
         if (!this.userData.seasonClaimed) this.userData.seasonClaimed = { free: [], premium: [] };
+        if (!Array.isArray(this.userData.seasonClaimed.free)) this.userData.seasonClaimed.free = [];
+        if (!Array.isArray(this.userData.seasonClaimed.premium)) this.userData.seasonClaimed.premium = [];
+        if (!this.userData.inventory) this.userData.inventory = [];
         
         let claimedCount = 0;
         let totalMoney = 0;
@@ -1541,14 +1594,21 @@ class ClickerGame {
             this.showToast('⚠️ Нечего собирать', 'warning');
             return;
         }
-        
+
         this.showClaimAllAnimation(claimedCount, totalMoney, totalDilicks, newSkins);
-        this.updateUI();
-        this.updateInventory();
-        this.updateShopStatus();
-        this.updateSeasonUI();
-        await this.saveGame();
-        this.checkAchievements();
+        // Полная пересборка ленты — все галочки появляются сразу (как в стрике).
+        try { this.rebuildSeasonTiers(); } catch (e) { console.error('rebuildSeasonTiers:', e); }
+        try { this.updateUI(); } catch (e) { console.error('updateUI:', e); }
+        try { this.updateInventory(); } catch (e) { console.error('updateInventory:', e); }
+        try { this.updateShopStatus(); } catch (e) { console.error('updateShopStatus:', e); }
+        try { await this.saveGame(true); } catch (e) { console.error('saveGame:', e); }
+        try { this.checkAchievements(); } catch (e) { console.error('checkAchievements:', e); }
+        } catch (err) {
+            console.error('❌ Ошибка claimAllSeasonRewards:', err);
+            this.showToast('⚠️ Ошибка сбора: ' + err.message, 'warning');
+        } finally {
+            this._claimingAll = false;
+        }
     }
     
     showClaimAllAnimation(count, money, dilicks, skins) {
@@ -1628,6 +1688,29 @@ class ClickerGame {
     // 300 кнопок со своими слушателями и 450 <img> с внешних CDN. Обновление
     // состояния теперь меняет только атрибуты у уже созданных узлов, картинки
     // больше не перезагружаются, а кнопки «ЗАБРАТЬ» обрабатываются делегированием.
+    // Ключ состояния ленты: уровень + премиум + фактические наборы полученных
+    // наград. По одному лишь количеству нельзя отличить «забрали 5-й» от
+    // «забрали 6-й», поэтому DOM иногда не перерисовывался без перезагрузки.
+    _tiersKey(level, premium, claimedFree, claimedPremium) {
+        const sortNum = (a, b) => a - b;
+        const free = Array.from(claimedFree).sort(sortNum).join(',');
+        const prem = Array.from(claimedPremium).sort(sortNum).join(',');
+        return level + ':' + (premium ? 1 : 0) + ':' + free + ':' + prem;
+    }
+
+    // Полная пересборка ленты сезона (как в стрике). Кэш узлов сбрасывается,
+    // поэтому галочка/кнопка отрисовываются сразу после получения награды,
+    // а не после перезагрузки страницы.
+    rebuildSeasonTiers() {
+        this._tiersCache = null;
+        this._tiersRendered = false;
+        this._tiersRaceKey = null;
+        this._tiersDeferScheduled = false;
+        this._uiCache.claimAll = null;
+        this._uiCache.seasonExpText = null;
+        this.updateSeasonUI();
+    }
+
     renderSeasonTiers() {
         const container = document.getElementById('seasonTrack');
         if (!container) return;
@@ -1651,7 +1734,7 @@ class ClickerGame {
                     const free = new Set((this.userData.seasonClaimed && this.userData.seasonClaimed.free) || []);
                     const premClaimed = new Set((this.userData.seasonClaimed && this.userData.seasonClaimed.premium) || []);
                     this._buildSeasonTiers(c, level, prem, free, premClaimed);
-                    const raceKey = level + ':' + (prem ? 1 : 0) + ':' + free.size + ':' + premClaimed.size;
+                    const raceKey = this._tiersKey(level, prem, free, premClaimed);
                     this._tiersRaceKey = raceKey;
                     this.updateScrollButtons();
                 };
@@ -1667,7 +1750,7 @@ class ClickerGame {
         const claimedPremium = new Set((this.userData.seasonClaimed && this.userData.seasonClaimed.premium) || []);
 
         // Если с прошлого рендера ничего не изменилось — вообще не трогаем DOM
-        const raceKey = currentLevel + ':' + (premium ? 1 : 0) + ':' + claimedFree.size + ':' + claimedPremium.size;
+        const raceKey = this._tiersKey(currentLevel, premium, claimedFree, claimedPremium);
         if (this._tiersRendered && this._tiersRaceKey === raceKey) return;
         this._tiersRaceKey = raceKey;
 
@@ -1716,6 +1799,13 @@ class ClickerGame {
             premBtn.dataset.level = level;
             premBtn.dataset.tier = 'premium';
             premBtn.hidden = true;
+            // Кликаем НАПРЯМУЮ по кнопке: делегирование от контейнера теряется,
+            // когда клик перехватывает другой слой поверх ленты.
+            premBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                this.claimSeasonReward(level, true);
+            });
             premCell.appendChild(premStatus);
             premCell.appendChild(premBtn);
             column.appendChild(premCell);
@@ -1734,6 +1824,11 @@ class ClickerGame {
             freeBtn.dataset.level = level;
             freeBtn.dataset.tier = 'free';
             freeBtn.hidden = true;
+            freeBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                this.claimSeasonReward(level, false);
+            });
             freeCell.appendChild(freeStatus);
             freeCell.appendChild(freeBtn);
             column.appendChild(freeCell);
@@ -1760,7 +1855,11 @@ class ClickerGame {
         // 4) делегирование клика: один слушатель вместо 300
         if (this._tiersClickHandler) container.removeEventListener('click', this._tiersClickHandler);
         this._tiersClickHandler = (e) => {
-            const btn = e.target.closest ? e.target.closest('.season-tier-claim-btn') : null;
+            // e.target может быть text node (текст кнопки) — у text node нет .closest()
+            let el = e.target;
+            if (el && !(el instanceof Element)) el = el.parentElement;
+            if (!el) return;
+            const btn = el.closest('.season-tier-claim-btn');
             if (!btn || btn.hidden) return;
             e.preventDefault();
             e.stopPropagation();
@@ -1796,17 +1895,17 @@ class ClickerGame {
         if (claimed) {
             if (cell.status.textContent !== '✔') cell.status.textContent = '✔';
             if (cell.status.className !== 'season-tier-status claimed-mark') cell.status.className = 'season-tier-status claimed-mark';
-            if (cell.status.hidden) cell.status.hidden = false;
-            if (!cell.btn.hidden) cell.btn.hidden = true;
+            if (!cell.status.hidden) cell.status.hidden = false;
+            if (cell.btn.hidden !== true) cell.btn.hidden = true;
         } else if (unlocked) {
             if (!cell.status.hidden) cell.status.hidden = true;
-            if (cell.btn.hidden) cell.btn.hidden = false;
+            if (cell.btn.hidden !== false) cell.btn.hidden = false;
         } else {
             const glyph = (isPremium && !hasPremiumPass) ? '👑' : '🔒';
             if (cell.status.textContent !== glyph) cell.status.textContent = glyph;
             if (cell.status.className !== 'season-tier-status locked-mark') cell.status.className = 'season-tier-status locked-mark';
-            if (cell.status.hidden) cell.status.hidden = false;
-            if (!cell.btn.hidden) cell.btn.hidden = true;
+            if (!cell.status.hidden) cell.status.hidden = false;
+            if (cell.btn.hidden !== true) cell.btn.hidden = true;
         }
 
         const reward = this.getSeasonReward(level, isPremium);
@@ -1867,32 +1966,33 @@ class ClickerGame {
     }
 
     async claimSeasonReward(level, isPremium) {
-        if (level > (this.userData.seasonLevel || 1)) return;
-        if (isPremium && !this.userData.premiumPass) return;
+        if (this._claimingTier) { this.showToast('⏳ Подожди, прошлая награда ещё выдаётся', 'warning'); return; }
+        if (level > (this.userData.seasonLevel || 1)) { this.showToast('🔒 Уровень ещё не открыт', 'warning'); return; }
+        if (isPremium && !this.userData.premiumPass) { this.showToast('👑 Нужен премиум-пропуск', 'warning'); return; }
         if (!this.userData.seasonClaimed) this.userData.seasonClaimed = { free: [], premium: [] };
         const key = isPremium ? 'premium' : 'free';
-        if (this.userData.seasonClaimed[key].includes(level)) return;
-        if (this._claimingTier) return;      // защита от двойного тапа по «ЗАБРАТЬ»
+        if (!Array.isArray(this.userData.seasonClaimed[key])) this.userData.seasonClaimed[key] = [];
+        if (this.userData.seasonClaimed[key].includes(level)) { this.showToast('✔ Уже забрано', 'warning'); return; }
         this._claimingTier = true;
         try {
-        const reward = this.getSeasonReward(level, isPremium);
-        let toastMsg = '';
-        if (reward.type === 'money') { this.userData.money += reward.value; toastMsg = `+${reward.value.toLocaleString()} ${this.getMoneyIcon()}`; }
-        else if (reward.type === 'dilicks') { this.userData.dilicks += reward.value; toastMsg = `+${reward.value.toLocaleString()} ${this.getDilicksIcon()}`; }
-        else if (reward.type === 'skin') {
-            if (!this.userData.inventory) this.userData.inventory = [];
-            if (!this.userData.inventory.includes(reward.skinId)) { this.userData.inventory.push(reward.skinId); toastMsg = `Скин "${reward.name}" ★`; }
-            else { this.userData.dilicks += 1000; toastMsg = `+1000 ${this.getDilicksIcon()} (скин был)`; }
-        }
-        this.userData.seasonClaimed[key].push(level);
-        this._uiCache.claimAll = null;
-        this.showToast(`✔ Получено: ${toastMsg}`, 'success');
-        this.updateUI();
-        this.updateInventory();
-        this.updateShopStatus();
-        this.updateSeasonUI();
-        await this.saveGame(true);   // награду нельзя терять при закрытии
-        this.checkAchievements();
+            const reward = this.getSeasonReward(level, isPremium);
+            let toastMsg = '';
+            if (reward.type === 'money') { this.userData.money += reward.value; toastMsg = `+${reward.value.toLocaleString()} ${this.getMoneyIcon()}`; }
+            else if (reward.type === 'dilicks') { this.userData.dilicks += reward.value; toastMsg = `+${reward.value.toLocaleString()} ${this.getDilicksIcon()}`; }
+            else if (reward.type === 'skin') {
+                if (!this.userData.inventory) this.userData.inventory = [];
+                if (!this.userData.inventory.includes(reward.skinId)) { this.userData.inventory.push(reward.skinId); toastMsg = `Скин "${reward.name}" ★`; }
+                else { this.userData.dilicks += 1000; toastMsg = `+1000 ${this.getDilicksIcon()} (скин был)`; }
+            }
+            this.userData.seasonClaimed[key].push(level);
+            this.showToast(`✔ Получено: ${toastMsg}`, 'success');
+            try { await this.saveGame(true); } catch (e) { console.error('saveGame:', e); }   // награду нельзя терять при закрытии
+            // Полная пересборка ленты — галочка/кнопка видны сразу (как в стрике).
+            try { this.rebuildSeasonTiers(); } catch (e) { console.error('rebuildSeasonTiers:', e); }
+            try { this.updateUI(); } catch (e) { console.error('updateUI:', e); }
+            try { this.updateInventory(); } catch (e) { console.error('updateInventory:', e); }
+            try { this.updateShopStatus(); } catch (e) { console.error('updateShopStatus:', e); }
+            try { this.checkAchievements(); } catch (e) { console.error('checkAchievements:', e); }
         } finally {
             this._claimingTier = false;
         }
@@ -2314,6 +2414,666 @@ class ClickerGame {
         }, 10000);
     }
     
+    // ===== МЕМ-КОИН DMC =====
+    // Курс двигают сами сделки: покупки поднимают цену, продажи опускают.
+    // Админ задаёт только стартовую/новую цену целым числом и может закрыть
+    // монету — тогда банк (cap) и все DMC сгорают.
+    initMemecoin() {
+        if (this._mcDbReady) return;
+        // Кнопки и поля вкладки должны работать даже без Firebase —
+        // иначе при сбое сети вкладка была бы мёртвой.
+        this.bindMemecoinEvents();
+        try {
+            if (typeof firebase === 'undefined' || !firebase.database) return;
+        } catch (e) {
+            console.warn('Мем-коин: Firebase недоступен', e);
+            return;
+        }
+        this._mcDbReady = true;
+
+        // Слушаем все возможные пути: админка может писать в любой из них,
+        // если корневой /memecoin закрыт правилами. Побеждает свежий updatedAt.
+        this.mcPaths.forEach((path) => {
+            firebase.database().ref(path).on('value', (snapshot) => {
+                const raw = snapshot.val();
+                if (!raw || typeof raw !== 'object') return;
+                const incoming = this._normalizeMemecoin(raw);
+                const current = this.memecoinState || this._normalizeMemecoin(null);
+                if (incoming.updatedAt < current.updatedAt) return;
+                if (incoming.updatedAt === current.updatedAt && this.mcPath && this.mcPath !== path) return;
+                this.mcPath = path;
+                this._applyMemecoinSnapshot(incoming, raw);
+            }, (error) => console.warn(`Мем-коин: путь /${path} недоступен`, error));
+        });
+    }
+
+    _applyMemecoinSnapshot(state, raw) {
+        this.memecoinState = state;
+        // Админ сжёг монету (закрыл её) — у игрока могли остаться DMC
+        // в памяти открытой вкладки. Обнуляем и сразу фиксируем в базе,
+        // иначе следующее автосохранение вернуло бы сожжённые монеты.
+        const burnedAt = Number(state.burnedAt) || Number(raw && raw.burnedAt) || 0;
+        const known = Number(this.userData && this.userData.memecoinBurnedAt) || 0;
+        if (this.userData && burnedAt > known) {
+            this.userData.memecoin = 0;
+            this.userData.memecoinTrades = [];
+            this.userData.memecoinBurnedAt = burnedAt;
+            this.renderMemecoinHistory();
+            this.saveGame(true);
+        }
+        this.renderMemecoin();
+    }
+
+    // Транзакция по узлу мем-коина с перебором путей: если путь закрыт
+    // правилами или пуст — пробуем следующий.
+    async _mcTransaction(updater) {
+        if (typeof firebase === 'undefined' || !firebase.database) {
+            throw new Error('Firebase недоступен');
+        }
+        const order = this.mcPath
+            ? [this.mcPath, ...this.mcPaths.filter((p) => p !== this.mcPath)]
+            : this.mcPaths.slice();
+        let lastError = null;
+        for (const path of order) {
+            try {
+                const ref = firebase.database().ref(path);
+                const result = await ref.transaction(updater);
+                if (result.committed) {
+                    this.mcPath = path;
+                    return result;
+                }
+                // Данные на пути есть, но транзакция отклонена бизнес-правилом
+                // (монета выключена, банк пуст и т.п.) — другие пути не помогут.
+                if (result.snapshot && result.snapshot.exists()) return result;
+            } catch (error) {
+                lastError = error;
+                console.warn(`Мем-коин: запись в /${path} не удалась`, error);
+            }
+        }
+        throw lastError || new Error('Нет доступного пути для записи');
+    }
+
+    bindMemecoinEvents() {
+        const tab = document.getElementById('memecoin');
+        if (!tab || tab.dataset.mcBound === '1') return;
+        tab.dataset.mcBound = '1';
+
+        tab.querySelectorAll('[data-mc-tab]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const pane = btn.dataset.mcTab;
+                tab.querySelectorAll('[data-mc-tab]').forEach((b) => b.classList.toggle('active', b === btn));
+                const buyPane = document.getElementById('mcBuyPane');
+                const sellPane = document.getElementById('mcSellPane');
+                if (buyPane) buyPane.style.display = pane === 'buy' ? 'block' : 'none';
+                if (sellPane) sellPane.style.display = pane === 'sell' ? 'block' : 'none';
+            });
+        });
+
+        const buyInput = document.getElementById('mcBuyInput');
+        const sellInput = document.getElementById('mcSellInput');
+        if (buyInput) buyInput.addEventListener('input', () => this.updateMemecoinPreviews());
+        if (sellInput) sellInput.addEventListener('input', () => this.updateMemecoinPreviews());
+
+        tab.querySelectorAll('[data-mc-buy]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                if (!buyInput) return;
+                const v = btn.dataset.mcBuy;
+                buyInput.value = v === 'all' ? Math.max(0, Math.floor(this.userData?.money || 0)) : v;
+                this.updateMemecoinPreviews();
+            });
+        });
+        tab.querySelectorAll('[data-mc-sell]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                if (!sellInput) return;
+                const holdings = Math.max(0, Math.floor(this.userData?.memecoin || 0));
+                const pct = Math.max(1, Math.min(100, Number(btn.dataset.mcSell) || 0));
+                sellInput.value = Math.floor(holdings * pct / 100);
+                this.updateMemecoinPreviews();
+            });
+        });
+
+        const buyBtn = document.getElementById('mcBuyBtn');
+        const sellBtn = document.getElementById('mcSellBtn');
+        const clearBtn = document.getElementById('mcClearHistory');
+        if (buyBtn) buyBtn.addEventListener('click', () => this.buyMemecoin());
+        if (sellBtn) sellBtn.addEventListener('click', () => this.sellMemecoin());
+        if (clearBtn) clearBtn.addEventListener('click', () => this.clearMemecoinHistory());
+
+        window.addEventListener('resize', () => {
+            if (tab.classList.contains('active')) this.renderMemecoinChart();
+        }, { passive: true });
+    }
+
+    _normalizeMemecoin(data) {
+        const src = (data && typeof data === 'object') ? data : {};
+        let history = [];
+        if (Array.isArray(src.history)) history = src.history;
+        else if (src.history && typeof src.history === 'object') history = Object.values(src.history);
+        history = history
+            .map((p) => ({
+                t: Number(p && p.t) || 0,
+                p: Math.max(0, Math.floor(Number(p && p.p) || 0)),
+                v: Math.max(0, Math.floor(Number(p && p.v) || 0))
+            }))
+            .filter((p) => p.p > 0)
+            .sort((a, b) => a.t - b.t)
+            .slice(-80);
+        return {
+            enabled: src.enabled === true,
+            price: Math.max(0, Math.floor(Number(src.price) || 0)),
+            bank: Math.max(0, Math.floor(Number(src.bank) || 0)),
+            supply: Math.max(0, Math.floor(Number(src.supply) || 0)),
+            history,
+            burnedAt: Number(src.burnedAt) || 0,
+            updatedAt: Number(src.updatedAt) || 0
+        };
+    }
+
+    _pushMemecoinHistory(history, price, volume) {
+        let arr = Array.isArray(history) ? history.slice()
+            : (history && typeof history === 'object' ? Object.values(history) : []);
+        arr = arr
+            .map((p) => ({
+                t: Number(p && p.t) || 0,
+                p: Math.max(0, Math.floor(Number(p && p.p) || 0)),
+                v: Math.max(0, Math.floor(Number(p && p.v) || 0))
+            }))
+            .filter((p) => p.p > 0)
+            .sort((a, b) => a.t - b.t);
+        const last = arr[arr.length - 1];
+        const now = Date.now();
+        const vol = Math.max(0, Math.floor(Number(volume) || 0));
+        if (last && last.p === price && now - last.t <= 5 * 60 * 1000) {
+            // Цена не сдвинулась (например, уже минимум) — просто копим объём
+            last.v += vol;
+        } else if (!last || last.p !== price || now - last.t > 5 * 60 * 1000) {
+            arr.push({ t: now, p: price, v: vol });
+        }
+        return arr.slice(-80);
+    }
+
+    // Чем крупнее сделка относительно банка/оборота, тем сильнее сдвиг цены.
+    // Логарифм не даёт одному игроку разогнать курс до небес за одну покупку.
+    _calcMemecoinPrice(price, bank, supply, money, isBuy) {
+        const p = Math.max(1, Math.floor(Number(price) || 1));
+        const depth = Math.max(1000, Math.max(0, bank) + p * Math.max(0, supply));
+        const impact = Math.min(0.35, Math.log1p(Math.max(0, money) / depth) * 0.12);
+        const delta = Math.max(1, Math.round(p * impact));
+        return Math.max(1, isBuy ? p + delta : p - delta);
+    }
+
+    renderMemecoin() {
+        if (!this.userData) return;
+        const m = this.memecoinState || this._normalizeMemecoin(null);
+        const price = Math.max(0, Math.floor(m.price || 0));
+        const bank = Math.max(0, Math.floor(m.bank || 0));
+        const supply = Math.max(0, Math.floor(m.supply || 0));
+        const coins = Math.max(0, Math.floor(this.userData.memecoin || 0));
+        const value = coins * price;
+        const cap = price * supply;
+
+        const status = document.getElementById('mcStatus');
+        const statusText = document.getElementById('mcStatusText');
+        if (status) status.className = 'mc-pill ' + (m.enabled ? 'on' : 'off');
+        if (statusText) statusText.textContent = m.enabled ? 'монета включена' : 'монета выключена';
+
+        const priceEl = document.getElementById('mcPrice');
+        if (priceEl) priceEl.textContent = price ? this.formatNumber(price) : '—';
+        const changeEl = document.getElementById('mcPriceChange');
+        if (changeEl) {
+            changeEl.className = 'mc-s';
+            const hist = m.history || [];
+            const prev = hist.length >= 2 ? hist[hist.length - 2].p : 0;
+            if (price && prev) {
+                const diff = price - prev;
+                const pct = prev ? Math.abs(diff / prev * 100) : 0;
+                changeEl.textContent = `${diff >= 0 ? '▲' : '▼'} ${pct.toFixed(1)}% к прошлой сделке`;
+                changeEl.classList.add(diff >= 0 ? 'up' : 'down');
+            } else {
+                changeEl.textContent = '—';
+            }
+        }
+
+        const myCoinsEl = document.getElementById('mcMyCoins');
+        if (myCoinsEl) myCoinsEl.textContent = this.formatNumber(coins) + ' DMC';
+        const myValueEl = document.getElementById('mcMyValue');
+        if (myValueEl) myValueEl.textContent = `≈ ${this.formatNumber(value)} монет`;
+        const myMoneyEl = document.getElementById('mcMyMoney');
+        if (myMoneyEl) myMoneyEl.textContent = this.formatNumber(this.userData.money || 0);
+        const poolEl = document.getElementById('mcPool');
+        if (poolEl) poolEl.textContent = this.formatNumber(bank);
+        const supplyEl = document.getElementById('mcSupply');
+        if (supplyEl) supplyEl.textContent = `${this.formatNumber(supply)} DMC · кап ${this.formatNumber(cap)}`;
+
+        const chartPrice = document.getElementById('mcChartPrice');
+        if (chartPrice) chartPrice.textContent = price ? this.formatNumber(price) + ' за DMC' : '—';
+
+        const offline = document.getElementById('mcOffline');
+        const trade = document.getElementById('mcTrade');
+        if (offline) offline.style.display = m.enabled ? 'none' : 'block';
+        if (trade) trade.style.display = m.enabled ? 'block' : 'none';
+
+        const buyBtn = document.getElementById('mcBuyBtn');
+        const sellBtn = document.getElementById('mcSellBtn');
+        if (buyBtn) buyBtn.disabled = !m.enabled || this._mcBusy;
+        if (sellBtn) sellBtn.disabled = !m.enabled || this._mcBusy;
+
+        this.updateMemecoinPreviews();
+        this.renderMemecoinHistory();
+        this.renderMemecoinChart();
+    }
+
+    updateMemecoinPreviews() {
+        const m = this.memecoinState || this._normalizeMemecoin(null);
+        const price = Math.max(0, Math.floor(m.price || 0));
+        const bank = Math.max(0, Math.floor(m.bank || 0));
+        const holdings = Math.max(0, Math.floor(this.userData?.memecoin || 0));
+        const buyInput = document.getElementById('mcBuyInput');
+        const buyPreview = document.getElementById('mcBuyPreview');
+        const budget = Math.max(0, Math.floor(Number(buyInput?.value) || 0));
+        if (buyPreview) {
+            const coins = price > 0 ? Math.floor(budget / price) : 0;
+            buyPreview.textContent = coins > 0 ? `${this.formatNumber(coins)} DMC` : '0 DMC';
+        }
+
+        const sellInput = document.getElementById('mcSellInput');
+        const sellPreview = document.getElementById('mcSellPreview');
+        const requested = Math.max(0, Math.floor(Number(sellInput?.value) || 0));
+        if (sellPreview) {
+            const maxByBank = price > 0 ? Math.floor(bank / price) : 0;
+            const canSell = Math.min(requested, holdings, maxByBank);
+            sellPreview.textContent = canSell > 0 ? `${this.formatNumber(canSell)} монет` : '0 монет';
+            if (requested > 0 && maxByBank < Math.min(requested, holdings)) {
+                sellPreview.textContent += ` (в банке максимум ${this.formatNumber(maxByBank)} DMC)`;
+            }
+        }
+    }
+
+    renderMemecoinHistory() {
+        const list = document.getElementById('mcHistory');
+        if (!list) return;
+        const trades = Array.isArray(this.userData?.memecoinTrades) ? this.userData.memecoinTrades : [];
+        if (!trades.length) {
+            list.innerHTML = '<div class="mc-empty">Сделок пока нет — купи или продай DMC</div>';
+            return;
+        }
+        list.innerHTML = trades.slice(0, 40).map((t) => {
+            const isBuy = t.type === 'buy';
+            return `<div class="mc-row ${isBuy ? 'buy' : 'sell'}">
+                <div class="mc-row-ic">${isBuy ? '🟢' : '🔴'}</div>
+                <div class="mc-row-main">
+                    <div class="mc-row-t">${isBuy ? 'Куплено' : 'Продано'} ${this.formatNumber(t.coins || 0)} DMC</div>
+                    <div class="mc-row-s">по ${this.formatNumber(t.price || 0)} · ${this._formatMemecoinDate(t.t)}</div>
+                </div>
+                <div class="mc-row-v">${isBuy ? '−' : '+'}${this.formatNumber(t.money || 0)}</div>
+            </div>`;
+        }).join('');
+    }
+
+    // ===== ГРАФИК DMC =====
+    // Основной вариант — свечи lightweight-charts (как на бирже): рост зелёный,
+    // падение красный, снизу объём сделок, работает зум колесом и перетаскивание.
+    // Если библиотека не загрузилась (нет сети/CDN) — рисуем простую линию на canvas.
+    renderMemecoinChart() {
+        const mount = document.getElementById('mcChart');
+        if (!mount) return;
+        if (typeof LightweightCharts !== 'undefined' && LightweightCharts.createChart) {
+            if (!this._ensureMemecoinChart(mount)) return;
+            this._syncMemecoinChart();
+            return;
+        }
+        this._drawMemecoinFallbackChart(mount);
+    }
+
+    _ensureMemecoinChart(mount) {
+        const w = mount.clientWidth;
+        const h = mount.clientHeight;
+        if (!w || !h) return false;   // вкладка скрыта — создадим, когда откроется
+        if (this._mcChart) {
+            this._mcChart.applyOptions({ width: w, height: h });
+            return true;
+        }
+        mount.innerHTML = '';
+        const chart = LightweightCharts.createChart(mount, {
+            width: w,
+            height: h,
+            layout: {
+                background: { type: 'solid', color: 'transparent' },
+                textColor: 'rgba(255,255,255,.55)'
+            },
+            grid: {
+                vertLines: { color: 'rgba(255,255,255,.06)' },
+                horzLines: { color: 'rgba(255,255,255,.06)' }
+            },
+            crosshair: {
+                mode: LightweightCharts.CrosshairMode.Normal,
+                vertLine: { color: 'rgba(255,215,0,.4)', labelBackgroundColor: '#ffd700' },
+                horzLine: { color: 'rgba(255,215,0,.4)', labelBackgroundColor: '#ffd700' }
+            },
+            rightPriceScale: { borderColor: 'rgba(255,255,255,.1)', scaleMargins: { top: 0.1, bottom: 0.2 } },
+            timeScale: { borderColor: 'rgba(255,255,255,.1)', timeVisible: true, secondsVisible: true },
+            watermark: {
+                visible: true, fontSize: 44, horzAlign: 'center', vertAlign: 'center',
+                color: 'rgba(255,255,255,0.03)', text: 'DMC'
+            },
+            localization: {
+                priceFormatter: (p) => this.formatNumber(Math.round(p))
+            }
+        });
+        const candleSeries = chart.addCandlestickSeries({
+            upColor: '#0ECB81', downColor: '#F6465D', borderVisible: false,
+            wickUpColor: '#0ECB81', wickDownColor: '#F6465D',
+            priceFormat: { type: 'price', precision: 0, minMove: 1 }
+        });
+        const volumeSeries = chart.addHistogramSeries({
+            priceFormat: { type: 'volume' },
+            priceScaleId: ''
+        });
+        volumeSeries.priceScale().applyOptions({ scaleMargins: { top: 0.82, bottom: 0 } });
+
+        this._mcChart = chart;
+        this._mcCandleSeries = candleSeries;
+        this._mcVolumeSeries = volumeSeries;
+        this._mcLastCandleCount = -1;
+        return true;
+    }
+
+    _syncMemecoinChart() {
+        if (!this._mcChart || !this._mcCandleSeries) return;
+        const m = this.memecoinState || this._normalizeMemecoin(null);
+        const { candles, volumes } = this._mcBuildCandles(m.history, m.price);
+        // Подпись данных: если ничего не изменилось (обычный ререндер вкладки),
+        // setData не трогаем — иначе сбрасывался бы зум и прокрутка графика.
+        const sig = candles.length + ':' + (candles.length ? candles[candles.length - 1].close : 0)
+            + ':' + (volumes.length ? volumes[volumes.length - 1].value : 0);
+        if (sig === this._mcDataSig) return;
+        this._mcDataSig = sig;
+        this._mcCandleSeries.setData(candles);
+        if (this._mcVolumeSeries) this._mcVolumeSeries.setData(volumes);
+        // Подгоняем масштаб только когда количество свечей изменилось (новая сделка)
+        if (this._mcLastCandleCount !== candles.length) {
+            this._mcChart.timeScale().fitContent();
+            this._mcLastCandleCount = candles.length;
+        }
+    }
+
+    // История хранит точки цены {t, p, v}. Превращаем их в свечи: open — прошлая
+    // цена, close — новая, high/low — между ними, объём — сумма сделок в секунду.
+    _mcBuildCandles(history, fallbackPrice) {
+        let pts = (Array.isArray(history) ? history : [])
+            .map((p) => ({
+                t: Number(p && p.t) || 0,
+                p: Math.max(1, Math.floor(Number(p && p.p) || 0)),
+                v: Math.max(0, Math.floor(Number(p && p.v) || 0))
+            }))
+            .filter((p) => p.p > 0)
+            .sort((a, b) => a.t - b.t);
+        if (!pts.length) {
+            const price = Math.max(1, Math.floor(Number(fallbackPrice) || 1));
+            pts = [{ t: Date.now(), p: price, v: 0 }];
+        }
+        const candles = [];
+        const volumes = [];
+        let prevPrice = null;
+        for (const pt of pts) {
+            const time = Math.max(1, Math.floor(pt.t / 1000));
+            const open = prevPrice == null ? pt.p : prevPrice;
+            const close = pt.p;
+            const last = candles[candles.length - 1];
+            if (last && last.time === time) {
+                last.close = close;
+                last.high = Math.max(last.high, open, close);
+                last.low = Math.min(last.low, open, close);
+                if (volumes.length) volumes[volumes.length - 1].value += pt.v;
+            } else {
+                candles.push({ time, open, high: Math.max(open, close), low: Math.min(open, close), close });
+                volumes.push({
+                    time,
+                    value: pt.v,
+                    color: close >= open ? 'rgba(14,203,129,0.45)' : 'rgba(246,70,93,0.45)'
+                });
+            }
+            prevPrice = close;
+        }
+        return { candles, volumes };
+    }
+
+    _drawMemecoinFallbackChart(mount) {
+        let canvas = mount.querySelector('canvas.mc-fallback');
+        if (!canvas) {
+            mount.innerHTML = '';
+            canvas = document.createElement('canvas');
+            canvas.className = 'mc-fallback';
+            mount.appendChild(canvas);
+        }
+        const rect = mount.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        const W = Math.max(1, Math.floor(rect.width));
+        const H = Math.max(1, Math.floor(rect.height));
+        const pxW = Math.floor(W * dpr);
+        const pxH = Math.floor(H * dpr);
+        if (canvas.width !== pxW || canvas.height !== pxH) {
+            canvas.width = pxW;
+            canvas.height = pxH;
+        }
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, W, H);
+
+        const m = this.memecoinState || this._normalizeMemecoin(null);
+        let pts = (m.history || []).map((p) => ({ t: p.t, p: Math.max(1, Math.floor(p.p)) }));
+        if (!pts.length) {
+            const current = Math.max(1, Math.floor(m.price || 1));
+            pts = [{ t: Date.now() - 1, p: current }, { t: Date.now(), p: current }];
+        }
+        if (pts.length === 1) pts = [pts[0], { t: pts[0].t + 1, p: pts[0].p }];
+
+        const pad = { l: 46, r: 16, t: 18, b: 24 };
+        const plotW = Math.max(1, W - pad.l - pad.r);
+        const plotH = Math.max(1, H - pad.t - pad.b);
+        let minP = Math.min(...pts.map((p) => p.p));
+        let maxP = Math.max(...pts.map((p) => p.p));
+        if (minP === maxP) {
+            const spread = Math.max(1, Math.round(minP * 0.04));
+            minP = Math.max(0, minP - spread);
+            maxP = maxP + spread;
+        }
+        const range = Math.max(1, maxP - minP);
+        const xAt = (i) => pad.l + (pts.length <= 1 ? 0 : (i / (pts.length - 1)) * plotW);
+        const yAt = (p) => pad.t + (1 - (p - minP) / range) * plotH;
+
+        ctx.lineWidth = 1;
+        ctx.font = '10px -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif';
+        ctx.textBaseline = 'middle';
+        for (let i = 0; i <= 3; i++) {
+            const y = pad.t + (plotH / 3) * i;
+            ctx.strokeStyle = 'rgba(255,255,255,0.07)';
+            ctx.beginPath();
+            ctx.moveTo(pad.l, y);
+            ctx.lineTo(W - pad.r, y);
+            ctx.stroke();
+            const val = Math.round(maxP - (range / 3) * i);
+            ctx.fillStyle = 'rgba(255,255,255,0.34)';
+            ctx.textAlign = 'right';
+            ctx.fillText(this.formatNumber(val), pad.l - 8, y);
+        }
+
+        const lineColor = m.enabled ? '#ffd700' : 'rgba(255,255,255,0.35)';
+        const fillTop = m.enabled ? 'rgba(255, 215, 0, 0.20)' : 'rgba(255,255,255,0.06)';
+        ctx.beginPath();
+        ctx.moveTo(xAt(0), yAt(pts[0].p));
+        for (let i = 1; i < pts.length; i++) ctx.lineTo(xAt(i), yAt(pts[i].p));
+        ctx.lineTo(xAt(pts.length - 1), H - pad.b);
+        ctx.lineTo(xAt(0), H - pad.b);
+        ctx.closePath();
+        const grad = ctx.createLinearGradient(0, pad.t, 0, H - pad.b);
+        grad.addColorStop(0, fillTop);
+        grad.addColorStop(1, 'rgba(255, 215, 0, 0)');
+        ctx.fillStyle = grad;
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.moveTo(xAt(0), yAt(pts[0].p));
+        for (let i = 1; i < pts.length; i++) ctx.lineTo(xAt(i), yAt(pts[i].p));
+        ctx.strokeStyle = lineColor;
+        ctx.lineWidth = 2;
+        ctx.lineJoin = 'round';
+        ctx.lineCap = 'round';
+        ctx.shadowColor = m.enabled ? 'rgba(255, 215, 0, 0.65)' : 'transparent';
+        ctx.shadowBlur = m.enabled ? 10 : 0;
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+
+        const lastX = xAt(pts.length - 1);
+        const lastY = yAt(pts[pts.length - 1].p);
+        ctx.beginPath();
+        ctx.arc(lastX, lastY, 4, 0, Math.PI * 2);
+        ctx.fillStyle = lineColor;
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(lastX, lastY, 7, 0, Math.PI * 2);
+        ctx.strokeStyle = m.enabled ? 'rgba(255, 215, 0, 0.35)' : 'rgba(255,255,255,0.15)';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+    }
+
+    async buyMemecoin() {
+        if (this._mcBusy) return;
+        const m = this.memecoinState || this._normalizeMemecoin(null);
+        if (!m.enabled) return this.showToast('❌ Монета сейчас выключена', 'error');
+        if (!this._mcDbReady) return this.showToast('❌ Нет связи с базой', 'error');
+        const input = document.getElementById('mcBuyInput');
+        const budget = Math.max(0, Math.floor(Number(input?.value) || 0));
+        if (budget <= 0) return this.showToast('❌ Укажи, сколько монет игры потратить', 'error');
+        if (budget > (this.userData.money || 0)) return this.showToast('❌ Недостаточно монет игры', 'error');
+
+        this._mcBusy = true;
+        this.renderMemecoin();
+        let final = null;
+        try {
+            const result = await this._mcTransaction((cur) => {
+                if (!cur || cur.enabled !== true) return;
+                const price = Math.max(1, Math.floor(Number(cur.price) || 1));
+                const coins = Math.floor(budget / price);
+                if (coins <= 0) return;
+                const spent = coins * price;
+                const bank = Math.max(0, Math.floor(Number(cur.bank) || 0));
+                const supply = Math.max(0, Math.floor(Number(cur.supply) || 0));
+                const nextPrice = this._calcMemecoinPrice(price, bank, supply, spent, true);
+                final = { coins, spent, price };
+                return {
+                    ...cur,
+                    enabled: true,
+                    price: nextPrice,
+                    bank: bank + spent,
+                    supply: supply + coins,
+                    history: this._pushMemecoinHistory(cur.history, nextPrice, spent),
+                    updatedAt: Date.now()
+                };
+            });
+            if (!result.committed || !final) {
+                return this.showToast('❌ Монета выключена или сделка не прошла', 'error');
+            }
+            this.userData.money = Math.max(0, (this.userData.money || 0) - final.spent);
+            this.userData.memecoin = Math.max(0, Math.floor(this.userData.memecoin || 0)) + final.coins;
+            this._recordMemecoinTrade('buy', final.coins, final.price, final.spent);
+            this.updateUI();
+            this.renderMemecoin();
+            await this.saveGame(true);
+            this.showToast(`✅ Куплено ${this.formatNumber(final.coins)} DMC по ${this.formatNumber(final.price)} монет`, 'success');
+        } catch (error) {
+            console.error('Мем-коин: покупка не прошла', error);
+            this.showToast('❌ Не удалось купить DMC', 'error');
+        } finally {
+            this._mcBusy = false;
+            this.renderMemecoin();
+        }
+    }
+
+    async sellMemecoin() {
+        if (this._mcBusy) return;
+        const m = this.memecoinState || this._normalizeMemecoin(null);
+        if (!m.enabled) return this.showToast('❌ Монета сейчас выключена', 'error');
+        if (!this._mcDbReady) return this.showToast('❌ Нет связи с базой', 'error');
+        const holdings = Math.max(0, Math.floor(this.userData.memecoin || 0));
+        const input = document.getElementById('mcSellInput');
+        const requested = Math.max(0, Math.floor(Number(input?.value) || 0));
+        if (requested <= 0) return this.showToast('❌ Укажи, сколько DMC продать', 'error');
+        if (requested > holdings) return this.showToast('❌ У тебя нет столько DMC', 'error');
+
+        this._mcBusy = true;
+        this.renderMemecoin();
+        let final = null;
+        try {
+            const result = await this._mcTransaction((cur) => {
+                if (!cur || cur.enabled !== true) return;
+                const price = Math.max(1, Math.floor(Number(cur.price) || 1));
+                const bank = Math.max(0, Math.floor(Number(cur.bank) || 0));
+                const supply = Math.max(0, Math.floor(Number(cur.supply) || 0));
+                let coins = Math.min(requested, supply);
+                if (coins <= 0) return;
+                let money = coins * price;
+                if (money > bank) {
+                    coins = Math.floor(bank / price);
+                    if (coins <= 0) return;
+                    money = coins * price;
+                }
+                const nextPrice = this._calcMemecoinPrice(price, bank, supply, money, false);
+                final = { coins, money, price };
+                return {
+                    ...cur,
+                    price: nextPrice,
+                    bank: bank - money,
+                    supply: supply - coins,
+                    history: this._pushMemecoinHistory(cur.history, nextPrice, money),
+                    updatedAt: Date.now()
+                };
+            });
+            if (!result.committed || !final) {
+                return this.showToast('❌ В банке недостаточно монет для продажи', 'error');
+            }
+            this.userData.memecoin = Math.max(0, holdings - final.coins);
+            this.userData.money = Math.max(0, (this.userData.money || 0) + final.money);
+            this._recordMemecoinTrade('sell', final.coins, final.price, final.money);
+            this.updateUI();
+            this.renderMemecoin();
+            await this.saveGame(true);
+            const partial = final.coins < requested ? ` (в банке хватило только на ${this.formatNumber(final.coins)} DMC)` : '';
+            this.showToast(`✅ Продано ${this.formatNumber(final.coins)} DMC, получено ${this.formatNumber(final.money)} монет${partial}`, 'success');
+        } catch (error) {
+            console.error('Мем-коин: продажа не прошла', error);
+            this.showToast('❌ Не удалось продать DMC', 'error');
+        } finally {
+            this._mcBusy = false;
+            this.renderMemecoin();
+        }
+    }
+
+    _recordMemecoinTrade(type, coins, price, money) {
+        if (!Array.isArray(this.userData.memecoinTrades)) this.userData.memecoinTrades = [];
+        this.userData.memecoinTrades.unshift({ t: Date.now(), type, coins, price, money });
+        if (this.userData.memecoinTrades.length > 40) this.userData.memecoinTrades.length = 40;
+    }
+
+    _formatMemecoinDate(ts) {
+        const d = new Date(Number(ts) || Date.now());
+        try {
+            return d.toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+        } catch (e) {
+            return d.toLocaleString();
+        }
+    }
+
+    clearMemecoinHistory() {
+        if (!this.userData) return;
+        this.userData.memecoinTrades = [];
+        this.renderMemecoinHistory();
+        this.saveGame(true);
+        this.showToast('🧾 История сделок очищена', 'success');
+    }
+
     updateHalloweenUI() {
         const usernameEl = document.getElementById('halloweenUsername');
         const dilicksEl = document.getElementById('halloweenDilicks');
@@ -3709,6 +4469,12 @@ class ClickerGame {
             // Обновить кнопку престижа — disabled/текст зависит от монет
             this._updatePrestigeButtonState();
         }
+        // Баланс на вкладке мем-коина обновляем без полной перерисовки графика
+        const mcMoneyEl = document.getElementById('mcMyMoney');
+        if (mcMoneyEl && cache.mcMoney !== this.userData.money) {
+            mcMoneyEl.textContent = this.formatNumber(this.userData.money);
+            cache.mcMoney = this.userData.money;
+        }
         if (this.dilicksSpan && cache.dilicks !== this.userData.dilicks) {
             this.dilicksSpan.textContent = this.formatNumber(this.userData.dilicks);
             cache.dilicks = this.userData.dilicks;
@@ -4356,6 +5122,13 @@ class WheelOfFortune {
         this.updateSkipBtn();
         this.startSkipTicker();
         if (this.ctx) this.drawWheel();
+        // При изменении размера окна перерисовываем колесо под новую ширину
+        window.addEventListener('resize', () => {
+            if (this.isSpinning || !this.ctx) return;
+            const card = document.getElementById('wheelCard');
+            if (card && card.closest('#wheelContent')?.style.display === 'none') return;
+            this.drawWheel();
+        }, { passive: true });
         this.updateSpinCost();
         this.updateSpinCost();
     }
@@ -4522,11 +5295,23 @@ class WheelOfFortune {
 
     // Рисование колеса: сплошные сектора во весь круг, без колышков и обода.
     drawWheel() {
+        // Резкость на больших экранах: рисуем в разрешении реального размера
+        // контейнера с учётом devicePixelRatio, а не в фиксированные 450px.
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        const cssSize = this.canvas.clientWidth || 450;
+        const size = Math.max(200, Math.round(cssSize * dpr));
+        if (this.canvas.width !== size || this.canvas.height !== size) {
+            this.canvas.width = size;
+            this.canvas.height = size;
+        }
         const w = this.canvas.width;
         const h = this.canvas.height;
         const cx = w / 2;
         const cy = h / 2;
-        const r = Math.min(w, h) * 0.48;
+        // Колесо почти во весь круг, но с небольшим зазором от края канваса:
+        // так видна рамка и свечение секторов, а обводка не срезается.
+        // Раньше радиус был 0.4 — вокруг колеса оставалось большое пустое поле.
+        const r = Math.min(w, h) / 2 * 0.965;
         this.ctx.clearRect(0, 0, w, h);
         let startAngle = this.rotation - Math.PI / 2;
         const prizes = this.currentPrizes();

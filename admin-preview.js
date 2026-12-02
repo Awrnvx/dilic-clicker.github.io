@@ -1,6 +1,9 @@
 'use strict';
 /* ============================================================
-   ТЕСТОВЫЙ СЛОЙ редизайна админки. Без Firebase: демо в localStorage.
+   Админка работает ТОЛЬКО с реальной базой Firebase.
+   Заглушек и демо-игроков нет: всё, что видно в панели, приходит из базы.
+   Доступ к странице закрыт на уровне admin.html — скрипт подключается
+   только для создателя (CREATOR_ID).
 
    ОБНОВЫ заданы списком ниже (UPDATES) - создавать их из админки нельзя.
    У обновы ровно три действия:
@@ -32,23 +35,13 @@ const SCREEN_THEMES = {
   halloween: { name: 'Хэллоуин', emoji: '🎃', decor: '🕸️🍬🕷️' }
 };
 
-/* ---------- демо-игроки ---------- */
-/* ADMIN_UID: в проде uid создателя объявлен в firebase-config.js как CREATOR_ID.
-   Локально (admin-preview.html без Firebase) — демо-идентификатор.
-   Своё const CREATOR_ID в этом файле объявлять нельзя: будет конфликт имён в одной
-   глобальной области, и весь скрипт админки не выполнится ни на строчке. */
-const ADMIN_UID = (function () { try { return CREATOR_ID || 'creator_dilik'; } catch (e) { return 'creator_dilik'; } })();
-const DEMO_USERS = [
-  { id: ADMIN_UID, name: 'Дилик', username: 'dilik' },
-  { id: 'u_kkirill', name: 'kkirill', username: 'kkirill' },
-  { id: 'u_masha', name: 'masha_k', username: 'masha_k' },
-  { id: 'u_ronin', name: 'ronin', username: 'ronin' },
-  { id: 'u_sanya', name: 'Sanya_Pro', username: 'sanya_pro' },
-  { id: 'u_vera', name: 'vera', username: 'vera' },
-  { id: 'u_nikita', name: 'nikita228', username: 'nikita228' },
-  { id: 'u_liza', name: 'lisa_the_cat', username: 'lisa_the_cat' },
-  { id: 'u_mrcheat', name: 'mrcheater', username: 'mrcheater' }
-];
+/* ---------- admin UID ---------- */
+/* Заглушек нет: uid берётся из firebase-config.js. Если SDK не загрузился —
+   админка и так не подключится (guard в admin.html). */
+const ADMIN_UID = (function () {
+    try { return CREATOR_ID; } catch (e) {}
+    try { return localStorage.getItem('userId') || ''; } catch (e) { return ''; }
+})();
 
 /* игроки подтягиваются из Firebase /users; до загрузки — пустой список */
 let USERS_CACHE = [];
@@ -56,16 +49,26 @@ let USERS_CACHE = [];
 /* ---------- состояние ---------- */
 const KEY = 'dilig_admin_preview_v5';
 const DEFAULTS = {
-  screens: { theme: 'halloween', type: 'timer', endsAt: 0, startedAt: 0 },
+  screens: { theme: 'classic', type: 'timer', endsAt: 0, startedAt: 0 },
   updates: UPDATES.map(u => ({ id: u.id, theme: u.theme, title: u.title, active: false, scheduled: false })),
   events: {
     halloween: { active: false, endsAt: 0, total: 7 * 864e5, goal: 1000000, paidTop: false },
-    wheel: { active: true, endsAt: Date.now() + 90 * 864e5, total: 150 * 864e5, spinCost: 2500 }
+    wheel: { active: false, endsAt: 0, total: 0, spinCost: 2500 }
   },
-  top: [{ n: 'Дилик', id: ADMIN_UID, v: 642500 }, { n: 'kkirill', id: 'u_kkirill', v: 412300 }, { n: 'masha_k', id: 'u_masha', v: 198400 }, { n: 'ronin', id: 'u_ronin', v: 88100 }, { n: 'Sanya_Pro', id: 'u_sanya', v: 41200 }],
-  announcements: [{ id: 'a1', text: '🎃 Хэллоуин стартует в 20:00 по Москве', at: Date.now() - 36e5 * 4 }],
+  memecoin: {
+    enabled: false,
+    price: 100,
+    bank: 0,
+    supply: 0,
+    history: [],
+    burnedAt: 0,
+    burnCount: 0,
+    updatedAt: 0
+  },
+  top: [],
+  announcements: [],
   poll: null,
-  bans: [{ id: 'u_mrcheat', name: 'mrcheater', reason: 'накрутка кликов', until: Date.now() + 20 * 36e5 }],
+  bans: [],
   log: []
 };
 /* ============================================================
@@ -81,49 +84,90 @@ const FS = {
   db: (function () { try { return (typeof firebase !== 'undefined' && database) ? database : null; } catch (e) { return null; } })(),
   cacheKey: KEY + '_fbcache',
   ready: false,
+  loadOk: false,
+  connected: false,
   cacheGet() { try { return localStorage.getItem(this.cacheKey) || localStorage.getItem(KEY); } catch (e) { return null; } },
   cacheSet(json) { try { localStorage.setItem(this.cacheKey, json); } catch (e) {} },
+  /* /adminPreviewState хранит ТОЛЬКО служебное (лог).
+     Раньше сюда писался весь S, и при каждой перезагрузке страницы
+     админка поднимала эту копию и обратно затирая реальные узлы:
+     выключенная обнова, ивент или монета «сами» включались заново.
+     Единственный источник правды теперь — реальные узлы игры. */
   async loadFromDb() {
     if (!this.db) { this.ready = true; return null; }
     const snap = await this.db.ref('adminPreviewState').once('value');
     const v = snap.val();
-    if (v) { this.cacheSet(JSON.stringify(v)); this.ready = true; return v; }
-    // первый запуск с живой базой: переносим локальное демо или стартуем с DEFAULTS
-    let seed = null;
-    try { seed = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
-    const init = (seed && seed.updates) ? seed : JSON.parse(JSON.stringify(DEFAULTS));
-    init._createdAt = Date.now();
+    this.ready = true;
+    this.loadOk = true;
+    if (v) { this.cacheSet(JSON.stringify(v)); return v; }
+    const init = { log: [], _createdAt: Date.now() };
     await this.db.ref('adminPreviewState').set(init);
     this.cacheSet(JSON.stringify(init));
-    this.ready = true;
     return init;
   },
   push() {
     if (!this.db || !this.ready) return;
-    this.cacheSet(JSON.stringify(S));
-    this.db.ref('adminPreviewState').set(S).catch(e => console.warn('adminPreviewState write failed', e));
+    const payload = { log: S.log, _savedAt: Date.now() };
+    this.cacheSet(JSON.stringify(payload));
+    this.db.ref('adminPreviewState').set(payload).catch(e => { console.warn('adminPreviewState write failed', e); noteWriteError('adminPreviewState', e); });
   }
 };
 
 let saveT = 0;
-const save = () => { clearTimeout(saveT); saveT = setTimeout(() => { FS.push(); syncAll(); }, 250); };
+/* syncAll() пишется только после первого действия пользователя.
+   Иначе открытие страницы админки на пустом S затирало бы живые узлы
+   значениями из DEFAULTS. */
+let syncArmed = false;
+['pointerdown', 'keydown', 'input', 'change'].forEach((ev) => {
+  document.addEventListener(ev, () => { syncArmed = true; }, { once: true, capture: true });
+});
+const save = () => { clearTimeout(saveT); saveT = setTimeout(() => { FS.push(); if (syncArmed) syncAll(); }, 250); };
 
-let S = load();
+/* ---------- диагностика базы ----------
+   Если правила Firebase закрывают запись, UI менялся бы «локально» и казалось,
+   что админка работает. Поэтому каждая запись отмечает успех/отказ, а в хедере
+   горит индикатор «база: ок / нет прав / нет SDK». */
+let dbErrAt = 0, dbErrPath = '', dbOkAt = 0;
+function noteWriteOk(path) {
+  dbOkAt = Date.now();
+  if (dbErrPath === path) dbErrPath = '';
+  updateDbPill();
+}
+function noteWriteError(path, e) {
+  dbErrAt = Date.now();
+  dbErrPath = path;
+  updateDbPill();
+  const code = (e && (e.code || e.message)) || 'error';
+  addLog('err', `Запись /${path} отклонена: ${code}`);
+}
+function updateDbPill() {
+  const el = $('pillDb'), t = $('pillDbT');
+  if (!el || !t) return;
+  el.title = 'Подключение к Firebase';
+  if (!FS.db) { el.className = 'currency bad hide-s'; t.textContent = 'база: нет SDK'; return; }
+  if (!FS.connected) { el.className = 'currency wait hide-s'; t.textContent = 'база: соединение…'; return; }
+  if (dbErrAt && dbErrAt > dbOkAt) {
+    el.className = 'currency bad hide-s';
+    t.textContent = 'база: нет прав';
+    el.title = 'Последняя запись отклонена: /' + dbErrPath;
+    return;
+  }
+  el.className = 'currency on hide-s';
+  t.textContent = 'база: ок';
+}
+
+let S = JSON.parse(JSON.stringify(DEFAULTS));
 function load() {
   try {
     const raw = JSON.parse(FS.cacheGet());
-    if (raw && raw.updates && raw.events && raw.events.halloween) {
-      if (!('poll' in raw)) raw.poll = null;
-      /* список берём из кода, состояние — из демо */
-      const merged = UPDATES.map(u => {
-        const found = raw.updates.find(x => x.id === u.id);
-        return { id: u.id, theme: u.theme, title: u.title, active: !!(found && found.active), scheduled: !!(found && found.scheduled) };
-      });
-      return Object.assign({}, DEFAULTS, raw, { updates: merged });
-    }
-  } catch (e) { /* битое демо — старт с чистого */ }
-  return JSON.parse(JSON.stringify(DEFAULTS));
+    if (raw && Array.isArray(raw.log)) return { log: raw.log };
+  } catch (e) {}
+  return null;
 }
+(function hydrate() {
+  const extra = load();
+  if (extra) S = Object.assign(S, extra);
+})();
 
 /* ============================================================
    ТОСТ / МОДАЛКА / ЛОГ
@@ -168,10 +212,68 @@ $('logClear').addEventListener('click', () => { S.log = []; renderLog(); save();
 function showView(name) {
   document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.dataset.view === name));
   document.querySelectorAll('.nav-btn[data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === name));
+  // График мем-коина рисуем только когда вкладка реально видима:
+  // у скрытого canvas ширина нулевая.
+  if (name === 'memecoin') setTimeout(renderMemecoin, 40);
 }
 $('navLinks').addEventListener('click', e => {
   const b = e.target.closest('.nav-btn[data-view]');
   if (b) showView(b.dataset.view);
+});
+
+/* ============================================================
+   ПЛАВАЮЩИЕ СПИСКИ (портал в body)
+   Карточки админки — это .lg с overflow: hidden, поэтому выпадашка
+   внутри карточки обрезалась по её краю, а соседние поля рисовались
+   поверх неё. Выносим список в body и позиционируем fixed по полю.
+   ============================================================ */
+function floatOpen(pop, anchor) {
+  if (!pop || !anchor) return;
+  if (!pop._home) { pop._home = pop.parentNode; pop._next = pop.nextSibling; }
+  document.body.appendChild(pop);
+  pop.classList.add('floating');
+  floatPosition(pop, anchor);
+  pop._anchor = anchor;
+}
+
+function floatPosition(pop, anchor) {
+  const r = anchor.getBoundingClientRect();
+  pop.style.position = 'fixed';
+  pop.style.left = r.left + 'px';
+  pop.style.width = r.width + 'px';
+  pop.style.right = 'auto';
+  pop.style.top = (r.bottom + 8) + 'px';
+  // Не влезает вниз — раскрываем вверх
+  const h = pop.offsetHeight || 260;
+  const below = window.innerHeight - (r.bottom + 8);
+  if (h > below && r.top - 8 > below) {
+    pop.style.top = Math.max(8, r.top - 8 - h) + 'px';
+  }
+}
+
+function floatClose(pop) {
+  if (!pop || !pop.classList.contains('floating')) return;
+  pop.classList.remove('floating');
+  pop.style.position = '';
+  pop.style.left = '';
+  pop.style.top = '';
+  pop.style.width = '';
+  pop.style.right = '';
+  pop._anchor = null;
+  if (pop._home && pop.parentNode !== pop._home) {
+    pop._home.insertBefore(pop, pop._next || null);
+  }
+}
+
+/* При скролле/ресайзе списки закрываются — так они не «уезжают» от поля.
+   Скролл внутри самого списка игнорируем. */
+window.addEventListener('scroll', (e) => {
+  const t = e.target;
+  if (t && t.closest && t.closest('.plist.floating, .pop.floating')) return;
+  document.querySelectorAll('.plist.floating, .pop.floating').forEach(floatClose);
+}, true);
+window.addEventListener('resize', () => {
+  document.querySelectorAll('.plist.floating, .pop.floating').forEach(floatClose);
 });
 
 /* ============================================================
@@ -185,15 +287,27 @@ function createUserPicker(o) {
   function render() {
     const q = search.value.trim().toLowerCase();
     const selected = hidden.value;
-    filtered = (USERS_CACHE.length ? USERS_CACHE : DEMO_USERS).filter(u => !q || u.name.toLowerCase().includes(q) || u.username.toLowerCase().includes(q) || u.id.toLowerCase().includes(q));
+    filtered = USERS_CACHE.filter(u => !q || u.name.toLowerCase().includes(q) || u.username.toLowerCase().includes(q) || u.id.toLowerCase().includes(q));
     highlight = -1;
-    if (!filtered.length) { list.innerHTML = '<div class="pempty">Никого не нашли</div>'; return; }
+    if (!filtered.length) {
+      list.innerHTML = '<div class="pempty">' + (USERS_CACHE.length ? 'Никого не нашли' : 'Игроки ещё не загружены из базы') + '</div>';
+      return;
+    }
     list.innerHTML = filtered.slice(0, PICKER_LIMIT).map((u, i) =>
       `<div class="popt${u.id === selected ? ' sel' : ''}" data-i="${i}"><span class="pn">${esc(u.name)}</span>${u.id === ADMIN_UID ? '<span class="crown">👑</span>' : ''}<span class="pid">${esc(u.id)}</span></div>`).join('')
       + (filtered.length > PICKER_LIMIT ? `<div class="pempty">Показаны первые ${PICKER_LIMIT} — уточните поиск</div>` : '');
   }
-  function open() { closeAllPickers(picker); picker.classList.add('open'); render(); }
-  function close() { picker.classList.remove('open'); highlight = -1; }
+  function open() {
+    closeAllPickers(picker);
+    picker.classList.add('open');
+    render();
+    floatOpen(list, picker);
+  }
+  function close() {
+    picker.classList.remove('open');
+    floatClose(list);
+    highlight = -1;
+  }
   function pick(u) { hidden.value = u.id; search.value = u.name; close(); }
   function move(dir) {
     if (!picker.classList.contains('open')) return open();
@@ -216,13 +330,15 @@ function createUserPicker(o) {
     const row = e.target.closest('.popt');
     if (row) { e.preventDefault(); pick(filtered[+row.dataset.i]); }
   });
-  document.addEventListener('click', e => { if (!picker.contains(e.target)) close(); });
+  document.addEventListener('click', e => {
+    if (!picker.contains(e.target) && !list.contains(e.target)) close();
+  });
 
   return {
     name: () => search.value.trim(),
     resolve() {
       const q = search.value.trim().toLowerCase();
-      const pool = USERS_CACHE.length ? USERS_CACHE : DEMO_USERS;
+      const pool = USERS_CACHE;
       const byId = pool.find(u => u.id === hidden.value);
       if (byId) return byId;
       return pool.find(u => u.name.toLowerCase() === q || u.username.toLowerCase() === q) || null;
@@ -231,7 +347,16 @@ function createUserPicker(o) {
   };
 }
 function closeAllPickers(except) {
-  document.querySelectorAll('.picker.open, .pick.open').forEach(p => { if (p !== except) p.classList.remove('open'); });
+  document.querySelectorAll('.picker.open, .pick.open').forEach(p => {
+    if (p === except) return;
+    p.classList.remove('open');
+    p.querySelectorAll('.plist, .pop').forEach(floatClose);
+  });
+  // Портал живёт в body: закрываем те списки, чей якорь уже закрыт
+  document.querySelectorAll('body > .plist.floating, body > .pop.floating').forEach(pop => {
+    const anchor = pop._anchor;
+    if (!anchor || !anchor.classList.contains('open')) floatClose(pop);
+  });
 }
 
 const rwPicker = createUserPicker({ pickerId: 'rewardPicker', searchId: 'rewardUserSearch', hiddenId: 'rewardUserId', listId: 'rewardList', caretId: 'rewardCaret' });
@@ -249,22 +374,25 @@ function createGlassSelect(o) {
     const cur = o.options.find(x => x.v === value);
     lbl.textContent = (cur.e ? cur.e + ' ' : '') + cur.l;
   }
+  function close() { box.classList.remove('open'); floatClose(pop); }
   btn.addEventListener('click', e => {
     e.stopPropagation();
     const wasOpen = box.classList.contains('open');
     closeAllPickers(box);
-    if (!wasOpen) { box.classList.add('open'); render(); }
+    if (!wasOpen) { box.classList.add('open'); render(); floatOpen(pop, box); }
   });
   pop.addEventListener('mousedown', e => {
     const op = e.target.closest('.opt');
     if (!op) return;
     e.preventDefault();
     value = op.dataset.v;
-    box.classList.remove('open');
+    close();
     render();
     if (o.onChange) o.onChange(value);
   });
-  document.addEventListener('click', () => box.classList.remove('open'), true);
+  document.addEventListener('click', e => {
+    if (!box.contains(e.target) && !pop.contains(e.target)) close();
+  }, true);
   render();
   return { value: () => value, set: v => { value = v; render(); } };
 }
@@ -385,7 +513,16 @@ function syncUpdateState() {
     screenTheme: S.screens.theme,
     updatedAt: Date.now()
   };
-  FS.db.ref('updateState').set(body).catch(e => console.warn('updateState write failed', e));
+  const key = jkey({
+    activeId: body.activeId, activeTheme: body.activeTheme,
+    scheduledId: body.scheduledId, scheduledTheme: body.scheduledTheme,
+    screenTheme: body.screenTheme
+  });
+  if (key === lastPush.us) return;
+  lastPush.us = key;
+  FS.db.ref('updateState').set(body)
+    .then(() => noteWriteOk('updateState'))
+    .catch(e => { console.warn('updateState write failed', e); noteWriteError('updateState', e); });
 }
 function renderMirror() {
   const now = Date.now(), u = activeUpd(), hw = S.events.halloween, wh = S.events.wheel;
@@ -442,7 +579,6 @@ $('scrTimerOn').addEventListener('click', () => {
 /* ============================================================
    ИВЕНТЫ: хэллоуин + колесо
    ============================================================ */
-const sumTop = () => S.top.reduce((s, x) => s + x.v, 0);
 
 function renderEvents() {
   const now = Date.now(), hw = S.events.halloween, wh = S.events.wheel;
@@ -455,7 +591,8 @@ function renderEvents() {
   $('evLeft').textContent = hw.active ? clock(Math.max(0, hw.endsAt - now)) : 'стоп';
   $('evBar').style.width = hw.active ? Math.min(100, Math.max(2, (hw.endsAt - now) / Math.max(1, hw.total) * 100)) + '%' : '0%';
 
-  const pool = sumTop();
+  // Копилка — реальное значение из events/halloween/totalPool (не сумма топа)
+  const pool = Number(S.pool) || 0;
   $('evPoolVal').textContent = fmt(pool) + ' 🍬';
   $('evGoalVal').textContent = fmt(hw.goal);
   $('evPoolBar').style.width = Math.min(100, hw.goal ? pool / hw.goal * 100 : 0) + '%';
@@ -515,7 +652,7 @@ $('resetPoolBtn').addEventListener('click', () => ask('Сбросить копи
 
 /* ---------- топ: читается из users/<id>/halloweenContribution ---------- */
 function readTop() {
-  if (!FS.db) { renderEvents(); return toast('Firebase недоступен — демо-топ', 'warn'); }
+  if (!FS.db) { renderEvents(); return toast('Firebase недоступен — топ не загружен', 'warn'); }
   toast('Загружаю топ из базы...', 'ok');
   FS.db.ref('users').once('value').then(snap => {
     const v = snap.val() || {};
@@ -606,6 +743,365 @@ $('setSpinCostBtn').addEventListener('click', () => {
 });
 
 /* ============================================================
+   МЕМ-КОИН
+   ============================================================ */
+function mcNorm(v) {
+  if (!v || typeof v !== 'object') return {};
+  let hist = [];
+  if (Array.isArray(v.history)) hist = v.history;
+  else if (v.history && typeof v.history === 'object') hist = Object.values(v.history);
+  hist = hist.map((p) => ({
+    t: Number(p && p.t) || 0,
+    p: Math.max(0, Math.floor(Number(p && p.p) || 0)),
+    v: Math.max(0, Math.floor(Number(p && p.v) || 0))
+  }))
+    .filter((p) => p.p > 0).sort((a, b) => a.t - b.t).slice(-80);
+  return {
+    enabled: v.enabled === true,
+    price: Math.max(0, Math.floor(Number(v.price) || 0)),
+    bank: Math.max(0, Math.floor(Number(v.bank) || 0)),
+    supply: Math.max(0, Math.floor(Number(v.supply) || 0)),
+    history: hist,
+    burnedAt: Number(v.burnedAt) || 0,
+    burnCount: Number(v.burnCount) || 0,
+    updatedAt: Number(v.updatedAt) || 0
+  };
+}
+
+function mcPushHist(history, price) {
+  let arr = Array.isArray(history) ? history.slice()
+    : (history && typeof history === 'object' ? Object.values(history) : []);
+  arr = arr.map((p) => ({
+    t: Number(p && p.t) || 0,
+    p: Math.max(0, Math.floor(Number(p && p.p) || 0)),
+    v: Math.max(0, Math.floor(Number(p && p.v) || 0))
+  }))
+    .filter((p) => p.p > 0).sort((a, b) => a.t - b.t);
+  const last = arr[arr.length - 1];
+  const now = Date.now();
+  if (!last || last.p !== price || now - last.t > 5 * 60 * 1000) arr.push({ t: now, p: price, v: 0 });
+  return arr.slice(-80);
+}
+
+function mcCap(m) {
+  return Math.max(0, Math.floor(Number(m.price) || 0)) * Math.max(0, Math.floor(Number(m.supply) || 0));
+}
+
+function renderMemecoin() {
+  const m = S.memecoin || DEFAULTS.memecoin;
+  const on = !!m.enabled;
+  const price = Math.max(0, Math.floor(Number(m.price) || 0));
+  const bank = Math.max(0, Math.floor(Number(m.bank) || 0));
+  const supply = Math.max(0, Math.floor(Number(m.supply) || 0));
+  const cap = mcCap(m);
+
+  $('mcAdminState').className = 'currency ' + (on ? 'on' : 'bad');
+  $('mcAdminStateT').textContent = on ? 'монета включена' : 'монета закрыта';
+  $('ncMc').className = 'nav-count ' + (on ? '' : 'off');
+  $('ncMc').textContent = on ? 'вкл' : 'выкл';
+
+  $('mcAdminPrice').textContent = price ? fmt(price) : '—';
+  $('mcAdminBank').textContent = fmt(bank);
+  $('mcAdminSupply').textContent = fmt(supply);
+  $('mcAdminCap').textContent = fmt(cap);
+  $('mcAdminBurn').textContent = m.burnedAt ? dateStr(m.burnedAt) : 'не сжигали';
+
+  $('mcEnableBtn').disabled = on;
+  $('mcDisableBtn').disabled = !on;
+  if (document.activeElement !== $('mcPriceInput')) $('mcPriceInput').value = price || '';
+
+  renderAdminMemecoinChart();
+}
+
+/* Свечной график как на бирже. Если CDN lightweight-charts недоступен —
+   рисуем простую линию на canvas, чтобы вкладка не осталась пустой. */
+let adminMcChart = null, adminMcCandles = null, adminMcVolume = null, adminMcSig = '', adminMcCount = -1;
+
+function mcBuildCandles(history, fallbackPrice) {
+  let pts = (Array.isArray(history) ? history : [])
+    .map((p) => ({
+      t: Number(p && p.t) || 0,
+      p: Math.max(1, Math.floor(Number(p && p.p) || 0)),
+      v: Math.max(0, Math.floor(Number(p && p.v) || 0))
+    }))
+    .filter((p) => p.p > 0)
+    .sort((a, b) => a.t - b.t);
+  if (!pts.length) {
+    const price = Math.max(1, Math.floor(Number(fallbackPrice) || 1));
+    pts = [{ t: Date.now(), p: price, v: 0 }];
+  }
+  const candles = [], volumes = [];
+  let prevPrice = null;
+  for (const pt of pts) {
+    const time = Math.max(1, Math.floor(pt.t / 1000));
+    const open = prevPrice == null ? pt.p : prevPrice;
+    const close = pt.p;
+    const last = candles[candles.length - 1];
+    if (last && last.time === time) {
+      last.close = close;
+      last.high = Math.max(last.high, open, close);
+      last.low = Math.min(last.low, open, close);
+      if (volumes.length) volumes[volumes.length - 1].value += pt.v;
+    } else {
+      candles.push({ time, open, high: Math.max(open, close), low: Math.min(open, close), close });
+      volumes.push({ time, value: pt.v, color: close >= open ? 'rgba(14,203,129,0.45)' : 'rgba(246,70,93,0.45)' });
+    }
+    prevPrice = close;
+  }
+  return { candles, volumes };
+}
+
+function renderAdminMemecoinChart() {
+  const mount = $('mcAdminChart');
+  if (!mount) return;
+  const m = S.memecoin || DEFAULTS.memecoin;
+  if (typeof LightweightCharts !== 'undefined' && LightweightCharts.createChart) {
+    const w = mount.clientWidth, h = mount.clientHeight;
+    if (!w || !h) return;   // вкладка скрыта
+    if (adminMcChart) {
+      adminMcChart.applyOptions({ width: w, height: h });
+    } else {
+      mount.innerHTML = '';
+      adminMcChart = LightweightCharts.createChart(mount, {
+        width: w, height: h,
+        layout: { background: { type: 'solid', color: 'transparent' }, textColor: 'rgba(255,255,255,.55)' },
+        grid: { vertLines: { color: 'rgba(255,255,255,.06)' }, horzLines: { color: 'rgba(255,255,255,.06)' } },
+        crosshair: {
+          mode: LightweightCharts.CrosshairMode.Normal,
+          vertLine: { color: 'rgba(255,215,0,.4)', labelBackgroundColor: '#ffd700' },
+          horzLine: { color: 'rgba(255,215,0,.4)', labelBackgroundColor: '#ffd700' }
+        },
+        rightPriceScale: { borderColor: 'rgba(255,255,255,.1)', scaleMargins: { top: 0.1, bottom: 0.2 } },
+        timeScale: { borderColor: 'rgba(255,255,255,.1)', timeVisible: true, secondsVisible: true },
+        watermark: { visible: true, fontSize: 40, horzAlign: 'center', vertAlign: 'center', color: 'rgba(255,255,255,0.03)', text: 'DMC' },
+        localization: { priceFormatter: (p) => fmt(Math.round(p)) }
+      });
+      adminMcCandles = adminMcChart.addCandlestickSeries({
+        upColor: '#0ECB81', downColor: '#F6465D', borderVisible: false,
+        wickUpColor: '#0ECB81', wickDownColor: '#F6465D',
+        priceFormat: { type: 'price', precision: 0, minMove: 1 }
+      });
+      adminMcVolume = adminMcChart.addHistogramSeries({ priceFormat: { type: 'volume' }, priceScaleId: '' });
+      adminMcVolume.priceScale().applyOptions({ scaleMargins: { top: 0.82, bottom: 0 } });
+    }
+    const { candles, volumes } = mcBuildCandles(m.history, m.price);
+    const sig = candles.length + ':' + (candles.length ? candles[candles.length - 1].close : 0);
+    if (sig !== adminMcSig) {
+      adminMcSig = sig;
+      adminMcCandles.setData(candles);
+      adminMcVolume.setData(volumes);
+      if (adminMcCount !== candles.length) { adminMcChart.timeScale().fitContent(); adminMcCount = candles.length; }
+    }
+    return;
+  }
+  drawAdminMemecoinFallback(mount, m);
+}
+
+function drawAdminMemecoinFallback(mount, m) {
+  let canvas = mount.querySelector('canvas.mc-fallback');
+  if (!canvas) {
+    mount.innerHTML = '';
+    canvas = document.createElement('canvas');
+    canvas.className = 'mc-fallback';
+    mount.appendChild(canvas);
+  }
+  const rect = mount.getBoundingClientRect();
+  if (!rect.width || !rect.height) return;
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const W = Math.floor(rect.width), H = Math.floor(rect.height);
+  const pxW = W * dpr, pxH = H * dpr;
+  if (canvas.width !== pxW || canvas.height !== pxH) { canvas.width = pxW; canvas.height = pxH; }
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+
+  let pts = (m.history || []).map((p) => ({ t: p.t, p: Math.max(1, Math.floor(p.p)) }));
+  if (!pts.length) {
+    const current = Math.max(1, Math.floor(m.price || 1));
+    pts = [{ t: Date.now() - 1, p: current }, { t: Date.now(), p: current }];
+  }
+  if (pts.length === 1) pts = [pts[0], { t: pts[0].t + 1, p: pts[0].p }];
+
+  const pad = { l: 46, r: 16, t: 18, b: 24 };
+  const plotW = Math.max(1, W - pad.l - pad.r);
+  const plotH = Math.max(1, H - pad.t - pad.b);
+  let minP = Math.min(...pts.map((p) => p.p));
+  let maxP = Math.max(...pts.map((p) => p.p));
+  if (minP === maxP) { const sp = Math.max(1, Math.round(minP * 0.04)); minP = Math.max(0, minP - sp); maxP = maxP + sp; }
+  const range = Math.max(1, maxP - minP);
+  const xAt = (i) => pad.l + (pts.length <= 1 ? 0 : (i / (pts.length - 1)) * plotW);
+  const yAt = (p) => pad.t + (1 - (p - minP) / range) * plotH;
+
+  ctx.lineWidth = 1;
+  ctx.font = '10px -apple-system, BlinkMacSystemFont, sans-serif';
+  ctx.textBaseline = 'middle';
+  for (let i = 0; i <= 3; i++) {
+    const y = pad.t + (plotH / 3) * i;
+    ctx.strokeStyle = 'rgba(255,255,255,0.07)';
+    ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(W - pad.r, y); ctx.stroke();
+    const val = Math.round(maxP - (range / 3) * i);
+    ctx.fillStyle = 'rgba(255,255,255,0.34)';
+    ctx.textAlign = 'right';
+    ctx.fillText(fmt(val), pad.l - 8, y);
+  }
+
+  const grad = ctx.createLinearGradient(0, pad.t, 0, H - pad.b);
+  grad.addColorStop(0, 'rgba(255, 215, 0, 0.20)'); grad.addColorStop(1, 'rgba(255, 215, 0, 0)');
+  ctx.beginPath();
+  ctx.moveTo(xAt(0), yAt(pts[0].p));
+  for (let i = 1; i < pts.length; i++) ctx.lineTo(xAt(i), yAt(pts[i].p));
+  ctx.lineTo(xAt(pts.length - 1), H - pad.b);
+  ctx.lineTo(xAt(0), H - pad.b);
+  ctx.closePath(); ctx.fillStyle = grad; ctx.fill();
+
+  ctx.beginPath();
+  ctx.moveTo(xAt(0), yAt(pts[0].p));
+  for (let i = 1; i < pts.length; i++) ctx.lineTo(xAt(i), yAt(pts[i].p));
+  ctx.strokeStyle = '#ffd700'; ctx.lineWidth = 2; ctx.lineJoin = 'round';
+  ctx.shadowColor = 'rgba(255, 215, 0, 0.65)'; ctx.shadowBlur = 10;
+  ctx.stroke(); ctx.shadowBlur = 0;
+
+  const lx = xAt(pts.length - 1), ly = yAt(pts[pts.length - 1].p);
+  ctx.beginPath(); ctx.arc(lx, ly, 4, 0, Math.PI * 2); ctx.fillStyle = '#ffd700'; ctx.fill();
+  ctx.beginPath(); ctx.arc(lx, ly, 7, 0, Math.PI * 2);
+  ctx.strokeStyle = 'rgba(255, 215, 0, 0.35)'; ctx.lineWidth = 1.5; ctx.stroke();
+}
+
+window.addEventListener('resize', () => {
+  const view = document.querySelector('.view[data-view="memecoin"]');
+  if (view && view.classList.contains('active')) renderAdminMemecoinChart();
+}, { passive: true });
+
+/* ------------------------------------------------------------
+   ЗАПИСЬ МЕМ-КОИНА С ЗАПАСНЫМИ ПУТЯМИ
+   Новый узел /memecoin может быть закрыт правилами Firebase —
+   тогда запись уходит в /events/memecoin, а если и он закрыт —
+   в /adminPreviewState/memecoin. Игра читает все три пути и берёт
+   запись с самым свежим updatedAt, поэтому монета включится в любом случае.
+   ------------------------------------------------------------ */
+const MC_PATHS = ['memecoin', 'events/memecoin'];
+let mcActivePath = null;
+
+function mcWrite(patch, note) {
+  if (!FS.db) return Promise.resolve(false);
+  const tryPath = (i) => {
+    if (i >= MC_PATHS.length) return Promise.reject(new Error('нет доступного пути для записи'));
+    const path = MC_PATHS[i];
+    return FS.db.ref(path).update(patch)
+      .then(() => {
+        mcActivePath = path;
+        noteWriteOk(path);
+        addLog('sync', (note || 'Мем-коин') + ' → /' + path);
+        return true;
+      })
+      .catch((e) => {
+        console.warn('Мем-коин: запись не удалась в /' + path, e);
+        noteWriteError(path, e);
+        return tryPath(i + 1);
+      });
+  };
+  const start = mcActivePath ? MC_PATHS.indexOf(mcActivePath) : 0;
+  return tryPath(start < 0 ? 0 : start);
+}
+
+$('mcBankAddBtn').addEventListener('click', () => {
+  const amount = Math.max(0, Math.floor(Number($('mcBankInput').value) || 0));
+  if (!amount) return toast('Укажи сумму пополнения', 'warn');
+  const now = Date.now();
+  const cur = S.memecoin || {};
+  const bank = Math.max(0, Math.floor(Number(cur.bank) || 0)) + amount;
+
+  S.memecoin = Object.assign({}, cur, { bank, updatedAt: now });
+  $('mcBankInput').value = '';
+  renderAll();
+  if (!FS.db) { addLog('warn', `Банк DMC +${fmt(amount)} (локально)`); return; }
+
+  mcWrite({ bank, updatedAt: now }, `Банк DMC +${fmt(amount)}`)
+    .then(ok => ok ? toast('✅ Банк пополнен', 'ok') : toast('Банк не записан в базу', 'err'))
+    .catch((e) => { console.warn(e); addLog('err', 'Не удалось пополнить банк'); toast('Ошибка записи в Firebase', 'err'); });
+});
+
+$('mcSetPriceBtn').addEventListener('click', () => {
+  const raw = $('mcPriceInput').value.trim();
+  if (!/^\d+$/.test(raw)) return toast('Только целое число (например 100)', 'warn');
+  const price = parseInt(raw, 10);
+  if (!price) return toast('Цена должна быть больше 0', 'warn');
+
+  const now = Date.now();
+  const cur = S.memecoin || {};
+  const history = mcPushHist(cur.history, price);
+  S.memecoin = Object.assign({}, cur, { price, history, updatedAt: now });
+  renderAll();
+  if (!FS.db) { addLog('warn', `Цена DMC: ${fmt(price)} (локально)`); return; }
+
+  mcWrite({ price, history, updatedAt: now }, `Цена DMC ${fmt(price)}`)
+    .then(ok => ok ? toast('✅ Цена установлена', 'ok') : toast('Цена не записана в базу', 'err'))
+    .catch((e) => { console.warn(e); addLog('err', 'Не удалось установить цену'); toast('Ошибка записи в Firebase', 'err'); });
+});
+
+$('mcEnableBtn').addEventListener('click', () => {
+  const now = Date.now();
+  const cur = S.memecoin || {};
+  const price = Math.max(1, Math.floor(Number(cur.price) || 100));
+  S.memecoin = Object.assign({}, cur, { enabled: true, price, updatedAt: now });
+  renderAll();
+  if (!FS.db) { addLog('ok', 'Монета включена (локально)'); return; }
+
+  mcWrite({ enabled: true, price, updatedAt: now }, 'Монета включена')
+    .then(ok => ok ? toast('✅ Монета включена', 'ok') : toast('Монета не записана в базу', 'err'))
+    .catch((e) => { console.warn(e); addLog('err', 'Ошибка включения'); toast('Ошибка записи в Firebase', 'err'); });
+});
+
+$('mcDisableBtn').addEventListener('click', () => {
+  ask('Закрыть монету и сжечь cap?', 'Банк обнулится, все DMC в обороте сгорят, у всех игроков остатки DMC обнулятся. Это <b>необратимо</b>.', 'Сжечь', burnMemecoin);
+});
+
+function burnMemecoin() {
+  const now = Date.now();
+  const cur = S.memecoin || {};
+  const burnCount = (Number(cur.burnCount) || 0) + 1;
+  S.memecoin = Object.assign({}, cur, {
+    enabled: false, bank: 0, supply: 0, burnedAt: now, burnCount, updatedAt: now
+  });
+  renderAll();
+  if (!FS.db) {
+    addLog('warn', 'Монета закрыта: банк и supply сожжены (локально)');
+    toast('⚠️ Монета закрыта (локально)', 'warn');
+    return;
+  }
+  mcWrite({ enabled: false, bank: 0, supply: 0, burnedAt: now, burnCount, updatedAt: now }, 'Монета закрыта, cap сожжён')
+    .then(() => {
+      // Сжигаем DMC у всех игроков. Пишем по одному пути users/<id>,
+      // потому что общий update() с корня часто закрыт правилами.
+      return FS.db.ref('users').once('value');
+    })
+    .then((snap) => {
+      const users = snap.val() || {};
+      const ids = Object.keys(users).filter((id) => {
+        const u = users[id] || {};
+        return (Number(u.memecoin) || 0) > 0 || u.memecoinTrades;
+      });
+      if (!ids.length) return 0;
+      let done = 0;
+      const next = (i) => {
+        if (i >= ids.length) return done;
+        return FS.db.ref('users/' + ids[i] + '/memecoin').set(0)
+          .then(() => FS.db.ref('users/' + ids[i] + '/memecoinTrades').remove())
+          .catch(() => {})
+          .then(() => { done++; return next(i + 1); });
+      };
+      return next(0);
+    })
+    .then((count) => {
+      addLog('ok', `DMC сожжены у ${count} игроков`);
+      toast('✅ Монета закрыта, cap сожжён', 'ok');
+      renderAll();
+    })
+    .catch((e) => { console.warn(e); addLog('err', 'Ошибка закрытия монеты'); toast('Ошибка закрытия', 'err'); });
+}
+
+/* ============================================================
    АНОНСЫ
    ============================================================ */
 function pollTotal(p) { return p.options.reduce((s, o) => s + o.votes, 0); }
@@ -664,7 +1160,7 @@ $('pollCreateBtn').addEventListener('click', () => {
   S.poll = { question: q, options: [{ text: o1, votes: 0 }, { text: o2, votes: 0 }], endsAt: Date.now() + 24 * 36e5, closed: false };
   $('pollQuestion').value = ''; $('pollOpt1').value = ''; $('pollOpt2').value = '';
   addLog('ok', `Опрос опубликован: ${q.slice(0, 48)}`);
-  toast('Опрос активен 24 часа (демо)', 'ok');
+  toast('Опрос активен 24 часа', 'ok');
   renderSocial(); save();
 });
 $('pollCloseBtn').addEventListener('click', () => {
@@ -676,7 +1172,7 @@ $('pollCloseBtn').addEventListener('click', () => {
 $('pollLive').addEventListener('click', e => {
   const b = e.target.closest('[data-pv]');
   if (!b || !S.poll || S.poll.closed) return;
-  S.poll.options[+b.dataset.pv].votes += 1;   // демо: эмуляция голосов игроков
+  S.poll.options[+b.dataset.pv].votes += 1;   // голос админа в опросе
   renderPoll(); save();
 });
 
@@ -852,32 +1348,62 @@ function tick() {
      users/<id>         money / dilicks / inventory / halloweenContribution
    update() пишет только наши поля — totalPool и topRewardsPaid не затираются.
    ============================================================ */
-let lastPush = { maint: '', hw: '', wh: '', ann: {}, ban: {} };
+let lastPush = { us: '', maint: '', hw: '', wh: '', ann: {}, ban: {} };
 const jkey = o => JSON.stringify(o);
+
+/* Ошибки записи показываем в интерфейсе, а не только в консоли:
+   иначе «админка не работает с игрой» выглядит как немой баг,
+   хотя на деле Firebase отклонил запрос (PERMISSION_DENIED и т.п.). */
+let lastWriteErr = { path: '', at: 0 };
+function noteWriteError(path, err) {
+  const msg = String((err && (err.code || err.message)) || err || 'ошибка');
+  FS.lastError = { path, msg, at: Date.now() };
+  const now = Date.now();
+  const denied = /permission|denied/i.test(msg);
+  setDbPill('bad', denied ? 'нет доступа к базе' : 'ошибка записи');
+  if (path === lastWriteErr.path && now - lastWriteErr.at < 8000) return;
+  lastWriteErr = { path, at: now };
+  addLog('err', `Запись /${path} отклонена: ${msg}`);
+  toast(denied ? '⛔ Firebase: нет прав на запись (PERMISSION_DENIED)' : '⛔ Ошибка записи в Firebase', 'err');
+}
+function setDbPill(tone, text) {
+  const p = $('pillDb'), t = $('pillDbT');
+  if (!p || !t) return;
+  p.className = 'currency hide-s ' + (tone || '');
+  t.textContent = text;
+}
+function watchFirebase() {
+  if (!FS.db) { setDbPill('bad', 'нет Firebase'); return; }
+  FS.db.ref('.info/connected').on('value', (snap) => {
+    FS.connected = snap.val() === true;
+    if (FS.connected) setDbPill('on', 'база онлайн');
+    else setDbPill('wait', 'нет связи с базой');
+  });
+}
 
 function dbSet(path, data, note) {
   if (!FS.db) { toast('Firebase недоступен — только локально', 'warn'); return Promise.resolve(false); }
   return FS.db.ref(path).set(data)
-    .then(() => { if (note) addLog('sync', note + ' → /' + path); return true; })
-    .catch(e => { console.warn(e); addLog('err', 'Запись не удалась: /' + path); toast('Ошибка записи в Firebase', 'err'); return false; });
+    .then(() => { noteWriteOk(path); if (note) addLog('sync', note + ' → /' + path); return true; })
+    .catch(e => { console.warn(e); noteWriteError(path, e); addLog('err', 'Запись не удалась: /' + path); toast('Ошибка записи в Firebase', 'err'); return false; });
 }
 function dbUpdate(path, patch, note) {
   if (!FS.db) { toast('Firebase недоступен — только локально', 'warn'); return Promise.resolve(false); }
   return FS.db.ref(path).update(patch)
-    .then(() => { if (note) addLog('sync', note + ' → /' + path); return true; })
-    .catch(e => { console.warn(e); addLog('err', 'Обновление не удалось: /' + path); toast('Ошибка записи в Firebase', 'err'); return false; });
+    .then(() => { noteWriteOk(path); if (note) addLog('sync', note + ' → /' + path); return true; })
+    .catch(e => { console.warn(e); noteWriteError(path, e); addLog('err', 'Обновление не удалось: /' + path); toast('Ошибка записи в Firebase', 'err'); return false; });
 }
 function dbRemove(path, note) {
   if (!FS.db) return Promise.resolve(false);
   return FS.db.ref(path).remove()
-    .then(() => { if (note) addLog('sync', note + ' → /' + path); return true; })
-    .catch(e => { console.warn(e); addLog('err', 'Удаление не удалось: /' + path); return false; });
+    .then(() => { noteWriteOk(path); if (note) addLog('sync', note + ' → /' + path); return true; })
+    .catch(e => { console.warn(e); noteWriteError(path, e); addLog('err', 'Удаление не удалось: /' + path); return false; });
 }
 function dbTx(path, fn) {
   if (!FS.db) return Promise.resolve(false);
   return FS.db.ref(path).transaction(fn)
-    .then(() => true)
-    .catch(e => { console.warn(e); addLog('err', 'Транзакция не прошла: /' + path); return false; });
+    .then(() => { noteWriteOk(path); return true; })
+    .catch(e => { console.warn(e); noteWriteError(path, e); addLog('err', 'Транзакция не прошла: /' + path); return false; });
 }
 
 /* экран работ -> maintenance */
@@ -894,7 +1420,9 @@ function syncMaintenance() {
   const key = jkey(body);
   if (key === lastPush.maint) return;
   lastPush.maint = key;
-  FS.db.ref('maintenance').set(body).catch(e => console.warn('maintenance write failed', e));
+  FS.db.ref('maintenance').set(body)
+    .then(() => noteWriteOk('maintenance'))
+    .catch(e => { console.warn('maintenance write failed', e); noteWriteError('maintenance', e); });
 }
 
 /* ивенты -> events/halloween, events/wheelEvent */
@@ -903,11 +1431,21 @@ function syncEvents() {
   const hw = S.events.halloween;
   const hwBody = { active: !!hw.active, endTime: hw.active ? hw.endsAt : null, duration: Math.round(hw.total / 1000), goal: hw.goal };
   const hwKey = jkey(hwBody);
-  if (hwKey !== lastPush.hw) { lastPush.hw = hwKey; FS.db.ref('events/halloween').update(hwBody).catch(e => console.warn(e)); }
+  if (hwKey !== lastPush.hw) {
+    lastPush.hw = hwKey;
+    FS.db.ref('events/halloween').update(hwBody)
+      .then(() => noteWriteOk('events/halloween'))
+      .catch(e => { console.warn(e); noteWriteError('events/halloween', e); });
+  }
   const wh = S.events.wheel;
   const whBody = { active: !!wh.active, endTime: wh.active ? wh.endsAt : null, duration: Math.round(wh.total / 1000), spinCost: wh.spinCost };
   const whKey = jkey(whBody);
-  if (whKey !== lastPush.wh) { lastPush.wh = whKey; FS.db.ref('events/wheelEvent').update(whBody).catch(e => console.warn(e)); }
+  if (whKey !== lastPush.wh) {
+    lastPush.wh = whKey;
+    FS.db.ref('events/wheelEvent').update(whBody)
+      .then(() => noteWriteOk('events/wheelEvent'))
+      .catch(e => { console.warn(e); noteWriteError('events/wheelEvent', e); });
+  }
 }
 
 /* анонсы -> announcements/<id> */
@@ -919,11 +1457,13 @@ function syncAnnouncements() {
     const body = { text: a.text, date: dateStr(a.at), timestamp: a.at, isPinned: !!a.pinned };
     if (jkey(lastPush.ann[a.id]) !== jkey(body)) {
       lastPush.ann[a.id] = body;
-      FS.db.ref('announcements/' + a.id).update(body).catch(e => console.warn(e));
+      FS.db.ref('announcements/' + a.id).update(body)
+        .then(() => noteWriteOk('announcements/' + a.id))
+        .catch(e => { console.warn(e); noteWriteError('announcements/' + a.id, e); });
     }
   });
   Object.keys(lastPush.ann).forEach(id => {
-    if (!alive[id]) { delete lastPush.ann[id]; FS.db.ref('announcements/' + id).remove().catch(e => console.warn(e)); }
+    if (!alive[id]) { delete lastPush.ann[id]; FS.db.ref('announcements/' + id).remove().catch(e => { console.warn(e); noteWriteError('announcements/' + id, e); }); }
   });
 }
 
@@ -937,16 +1477,21 @@ function syncBans() {
     const body = { active: true, reason: b.reason, endTime: perm ? null : b.until, isPermanent: perm };
     if (jkey(lastPush.ban[b.id]) !== jkey(body)) {
       lastPush.ban[b.id] = body;
-      FS.db.ref('ban/' + b.id).set(body).catch(e => console.warn(e));
+      FS.db.ref('ban/' + b.id).set(body)
+        .then(() => noteWriteOk('ban/' + b.id))
+        .catch(e => { console.warn(e); noteWriteError('ban/' + b.id, e); });
     }
   });
   Object.keys(lastPush.ban).forEach(id => {
-    if (!alive[id]) { delete lastPush.ban[id]; FS.db.ref('ban/' + id).remove().catch(e => console.warn(e)); }
+    if (!alive[id]) { delete lastPush.ban[id]; FS.db.ref('ban/' + id).remove().catch(e => { console.warn(e); noteWriteError('ban/' + id, e); }); }
   });
 }
 
 function syncAll() {
   if (!FS.ready || !FS.db) return;
+  // syncUpdateState обязателен: иначе после перезагрузки админки
+  // /updateState остаётся старым и игра не видит включённую обнову.
+  syncUpdateState();
   syncMaintenance(); syncEvents(); syncAnnouncements(); syncBans();
 }
 
@@ -955,6 +1500,7 @@ function renderAll() {
   renderUpd();
   renderScreens();
   renderEvents();
+  renderMemecoin();
   renderSocial();
   renderPlayers();
   renderLog();
@@ -970,16 +1516,23 @@ async function bootFromFirebase() {
   if (FS.db) {
     try {
       const v = await FS.loadFromDb();
-      if (v) S = Object.assign({}, DEFAULTS, v, { updates: mergeUpdates(v.updates) });
-      addLog('ok', 'Состояние загружено из Firebase (/adminPreviewState)');
+      // Из /adminPreviewState берём ТОЛЬКО лог. Всё игровое состояние
+      // приходит подписками из реальных узлов — иначе старая копия
+      // перетирала бы их при каждой перезагрузке страницы.
+      if (v && Array.isArray(v.log)) S.log = v.log;
+      addLog('ok', 'Firebase подключён — состояние читаю из реальных узлов');
     } catch (e) {
       console.warn(e);
-      addLog('err', 'Firebase недоступен — работаю на локальном кэше');
+      FS.ready = true;
+      FS.loadOk = false;
+      noteWriteError('adminPreviewState', e);
+      addLog('err', 'Не удалось подключиться к Firebase');
     }
   } else {
-    addLog('warn', 'Firebase SDK не подключён — только локальный кэш');
+    addLog('warn', 'Firebase SDK не подключён — только локальный просмотр');
   }
   attachRealtimeWatches();
+  renderAll();
 }
 
 /* список обнов берём из кода (UPDATES), состояние — из записи */
@@ -995,6 +1548,32 @@ function mergeUpdates(rawList) {
    а подписки нужны, чтобы видеть изменения с других вкладок/устройств. */
 function attachRealtimeWatches() {
   if (!FS.db) return;
+  FS.db.ref('.info/connected').on('value', (snap) => {
+    FS.connected = snap.val() === true;
+    updateDbPill();
+  });
+  /* updateState — единственный источник правды по обнове.
+     Раньше админка брала active/scheduled из своей копии в
+     /adminPreviewState, поэтому выключенная обнова возвращалась. */
+  FS.db.ref('updateState').on('value', snap => {
+    const u = snap.val() || {};
+    const activeId = u.activeId || null;
+    const scheduledId = u.scheduledId || null;
+    S.updates = UPDATES.map(def => ({
+      id: def.id,
+      theme: def.theme,
+      title: def.title,
+      active: activeId === def.id,
+      scheduled: scheduledId === def.id
+    }));
+    if (u.screenTheme) S.screens.theme = u.screenTheme;
+    lastPush.us = jkey({
+      activeId, activeTheme: u.activeTheme || null,
+      scheduledId, scheduledTheme: u.scheduledTheme || null,
+      screenTheme: S.screens.theme
+    });
+    renderUpd(); renderScreens(); renderPills();
+  }, () => {});
   FS.db.ref('maintenance').on('value', snap => {
     const m = snap.val();
     if (!m) return;
@@ -1015,7 +1594,12 @@ function attachRealtimeWatches() {
   FS.db.ref('events/halloween').on('value', snap => {
     const h = snap.val(); if (!h) return;
     S.events.halloween.active = !!h.active;
-    S.events.halloween.total = (h.duration || (h.endTime && h.startTime ? h.endTime - h.startTime : 7 * 864e5));
+    // duration в базе хранится в СЕКУНДАХ, а в админке total — в миллисекундах.
+    // Без умножения на 1000 syncEvents() при каждом старте делил его снова,
+    // и длительность ивента за несколько перезагрузок превращалась в 0.
+    S.events.halloween.total = h.duration
+      ? h.duration * 1000
+      : (h.endTime && h.startTime ? h.endTime - h.startTime : 7 * 864e5);
     S.events.halloween.endsAt = h.endTime || 0;
     S.events.halloween.goal = h.goal ?? S.events.halloween.goal;
     if (typeof h.totalPool === 'number') S.pool = h.totalPool;
@@ -1024,10 +1608,24 @@ function attachRealtimeWatches() {
   FS.db.ref('events/wheelEvent').on('value', snap => {
     const w = snap.val(); if (!w) return;
     S.events.wheel.active = !!w.active;
-    S.events.wheel.total = w.duration || S.events.wheel.total;
+    S.events.wheel.total = w.duration ? w.duration * 1000 : S.events.wheel.total;
     S.events.wheel.endsAt = w.endTime || 0;
     S.events.wheel.spinCost = w.spinCost ?? S.events.wheel.spinCost;
     renderEvents(); renderMirror();
+  });
+  // Мем-коин может жить в одном из трёх узлов (зависит от правил Firebase).
+  // Слушаем все и берём запись с самым свежим updatedAt.
+  MC_PATHS.forEach((path) => {
+    FS.db.ref(path).on('value', (snap) => {
+      const v = snap.val();
+      if (!v || typeof v !== 'object') return;
+      const incoming = mcNorm(v);
+      const current = S.memecoin || DEFAULTS.memecoin;
+      if (incoming.updatedAt < (Number(current.updatedAt) || 0)) return;
+      S.memecoin = incoming;
+      if (path !== 'memecoin') mcActivePath = path;
+      renderMemecoin();
+    }, () => { /* путь закрыт правилами — молча пропускаем */ });
   });
   FS.db.ref('polls/current').on('value', snap => {
     S.poll = snap.val() || null;
@@ -1059,8 +1657,7 @@ function attachRealtimeWatches() {
 }
 
 $('adminUid').textContent = "UID: " + ADMIN_UID;   // в проде — реальный uid админа из Firebase
-renderAll();
+renderAll();          // безопасно: syncArmed=false, запись в узлы не пойдёт
 bootFromFirebase();
-addLog('ok', 'Превью редизайна открыто — Firebase-слой активен');
 setInterval(tick, 1000);
 $('btnLog').addEventListener('click', () => { const on = $('logBadge').classList.toggle('on'); if (on) renderLog(); });

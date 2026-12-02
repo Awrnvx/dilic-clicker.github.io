@@ -76,16 +76,16 @@ body {
 /* ============================================================
    ХЕДЕР — liquid glass островок: парит, не касается краёв и верха
    ============================================================ */
-.nav-island-wrap { width: min(1280px, calc(100vw - 24px)); margin: 0 auto; padding: 12px 0 78px; }
+.nav-island-wrap { width: calc(100vw - 20px); max-width: 1620px; margin: 0 auto; padding: 12px 0 92px; }
 .glass-nav {
-    position: fixed; top: 12px; left: 50%; transform: translateX(-50%) translateZ(0); width: min(1280px, calc(100vw - 24px)); z-index: 1000;
+    position: fixed; top: 12px; left: 50%; transform: translateX(-50%) translateZ(0); width: calc(100vw - 20px); max-width: 1620px; z-index: 1000;
     background: rgba(15, 18, 25, 0.6);
     backdrop-filter: var(--blur); -webkit-backdrop-filter: var(--blur);
     border: 0.5px solid rgba(255, 255, 255, 0.12);
     border-radius: 22px;
     box-shadow: 0 14px 34px -16px rgba(0, 0, 0, 0.75), 0 0 0 0.5px rgba(255, 255, 255, 0.1) inset;
-    padding: 14px 22px;
-    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    padding: 15px 22px;
+    display: flex; align-items: center; justify-content: space-between; gap: 14px;
 }
 .glass-nav::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 42%; border-top-left-radius: inherit; border-top-right-radius: inherit;
     background: linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0)); pointer-events: none; z-index: 0 }
@@ -99,17 +99,25 @@ body {
 }
 .nav-title { white-space: nowrap; font-size: 13.5px; font-weight: 900; letter-spacing: 0.4px; line-height: 1.15; color: var(--gold); text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5) }
 .nav-sub { font-size: 9px; color: var(--faint); letter-spacing: 0.06em; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; white-space: nowrap }
-.nav-links { display: flex; gap: 6px; padding: 2px; flex: 0 1 auto; justify-content: center; min-width: 0 }
+/* Кнопки навигации: при нехватке места лента прокручивается,
+   а не наезжает на соседей и плашки статусов. */
+.nav-links {
+    display: flex; gap: 6px; padding: 2px;
+    flex: 1 1 auto; justify-content: safe center; min-width: 0;
+    overflow-x: auto; overflow-y: hidden;
+    scrollbar-width: none; -ms-overflow-style: none;
+    -webkit-overflow-scrolling: touch;
+}
 .nav-links::-webkit-scrollbar { display: none }
 .nav-btn {
     position: relative; overflow: hidden; z-index: 1;
     background: var(--glass); border: 1px solid rgba(255, 255, 255, 0.1);
-    color: #fff; padding: 9px 15px; border-radius: 30px; cursor: pointer;
-    font-family: inherit; font-size: 14px; font-weight: 500; letter-spacing: 0.3px;
+    color: #fff; padding: 8px 13px; border-radius: 30px; cursor: pointer;
+    font-family: inherit; font-size: 13px; font-weight: 500; letter-spacing: 0.3px;
     backdrop-filter: blur(8px) saturate(180%); -webkit-backdrop-filter: blur(8px) saturate(180%);
     text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
     box-shadow: 0 4px 8px -4px rgba(0, 0, 0, 0.2), 0 0 0 0.5px rgba(255, 255, 255, 0.1) inset;
-    transition: all 0.15s ease; white-space: nowrap; display: flex; align-items: center; gap: 7px; flex-shrink: 0;
+    transition: all 0.15s ease; white-space: nowrap; display: flex; align-items: center; gap: 6px; flex-shrink: 0;
 }
 .nav-btn::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 45%; background: linear-gradient(180deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0)); pointer-events: none }
 .nav-btn > * { position: relative; z-index: 2 }
@@ -119,9 +127,14 @@ body {
     background: rgba(255, 255, 255, 0.1); border-color: rgba(255, 215, 0, 0.42); color: var(--gold);
     box-shadow: 0 4px 10px -4px rgba(255, 215, 0, 0.55), 0 0 0 0.5px rgba(255, 255, 255, 0.2) inset;
 }
-.nav-count { font-size: 9.5px; font-weight: 800; padding: 1px 6px; border-radius: 20px; background: rgba(76, 175, 80, 0.22); color: var(--ok) }
+.nav-count { font-size: 9.5px; font-weight: 800; padding: 1px 6px; border-radius: 20px; background: rgba(76, 175, 80, 0.22); color: var(--ok); flex-shrink: 0 }
 .nav-count.off { background: rgba(255, 255, 255, 0.07); color: var(--muted) }
 .nav-count.wait { background: rgba(255, 193, 7, 0.2); color: var(--warn) }
+/* «Вернуться в игру» — только в мобильной версии, слева.
+   Специфичность выше .btn, иначе .btn перебивает display: none */
+.nav-links .nav-back { display: none; text-decoration: none; flex-shrink: 0 }
+.nav-links .nav-spacer { display: none !important }
+.nav-emojis { display: flex; gap: 6px; align-items: center; flex-shrink: 0 }
 .user-info { display: flex; align-items: center; gap: 7px; flex-shrink: 0 }
 
 .hide-s { white-space: nowrap }
@@ -212,27 +225,58 @@ label.fl { font-size: 9.5px; letter-spacing: 0.1em; text-transform: uppercase; c
 }
 .pick-btn .arw { margin-left: auto; font-size: 10px; color: var(--muted) }
 .pick.open .pick-btn { border-color: var(--gold) }
+/* Выпадашка типа награды: плотное стекло, как у списка игроков */
 .pop {
-    position: absolute; z-index: 900; left: 0; right: 0; top: calc(100% + 6px);
-    max-height: 220px; overflow-y: auto; padding: 6px; border-radius: 18px; display: none; flex-direction: column; gap: 5px;
-    background: rgba(16, 20, 28, 0.9); border: 0.5px solid var(--gold-line);
-    backdrop-filter: var(--blur); -webkit-backdrop-filter: var(--blur);
-    box-shadow: 0 18px 36px -16px rgba(0, 0, 0, 0.85), 0 0 0 0.5px rgba(255, 255, 255, 0.1) inset;
+    position: absolute; z-index: 9999; left: 0; right: 0; top: calc(100% + 8px);
+    max-height: 220px; overflow-y: auto; overscroll-behavior: contain;
+    padding: 6px; border-radius: 18px; display: none; flex-direction: column; gap: 5px;
+    background-color: #141822;
+    background-image:
+        linear-gradient(135deg, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0.015) 100%),
+        radial-gradient(circle at 50% -20%, rgba(255, 215, 0, 0.12), transparent 70%);
+    border: 0.5px solid rgba(255, 215, 0, 0.35);
+    box-shadow: 0 28px 60px -18px rgba(0, 0, 0, 0.95), 0 0 0 1px rgba(255, 255, 255, 0.06) inset, 0 1px 0 rgba(255, 255, 255, 0.22) inset;
 }
-.pick.open .pop { display: flex; animation: scrollIn 0.18s ease }
-/* скролл выпадашки — общий стеклянный */
+.pop::before {
+    content: ''; position: absolute; left: 0; right: 0; top: 0; height: 38%;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.10), rgba(255, 255, 255, 0) 100%);
+    border-radius: inherit; pointer-events: none; z-index: 0;
+}
+.pop > * { position: relative; z-index: 1 }
+.pick.open .pop { display: flex; animation: scrollIn 0.2s cubic-bezier(0.34, 1.4, 0.64, 1) }
+/* Вынесенная в body выпадашка: позицию считает JS, display включаем классом */
+.pop.floating { display: flex; animation: scrollIn 0.2s cubic-bezier(0.34, 1.4, 0.64, 1) }
+/* Строки выпадашки — стеклянные кнопки */
 .opt {
-    display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 13px; cursor: pointer; font-size: 12.5px;
-    background: rgba(255, 255, 255, 0.04); border: 0.5px solid rgba(255, 255, 255, 0.08);
-    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    position: relative; overflow: hidden;
+    display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 14px; cursor: pointer; font-size: 13px;
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.01) 50%, rgba(255, 255, 255, 0.04));
+    border: 0.5px solid rgba(255, 255, 255, 0.09);
+    backdrop-filter: blur(10px) saturate(180%); -webkit-backdrop-filter: blur(10px) saturate(180%);
+    box-shadow: 0 2px 6px -2px rgba(0, 0, 0, 0.4), 0 1px 0 rgba(255, 255, 255, 0.06) inset;
+    transition: background 0.18s ease, border-color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
 }
-.opt:hover { background: rgba(255, 215, 0, 0.12); border-color: rgba(255, 215, 0, 0.3) }
-.opt.sel { border-color: rgba(255, 215, 0, 0.5); background: rgba(255, 215, 0, 0.14); color: var(--gold) }
+.opt::before {
+    content: ''; position: absolute; left: 0; right: 0; top: 0; height: 50%;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.10), rgba(255, 255, 255, 0) 100%);
+    border-radius: inherit; pointer-events: none; z-index: 0;
+}
+.opt > * { position: relative; z-index: 1 }
+.opt:hover {
+    background: rgba(255, 255, 255, 0.09);
+    border-color: rgba(255, 255, 255, 0.16); transform: translateY(-2px);
+    box-shadow: 0 8px 18px -6px rgba(0, 0, 0, 0.65), 0 1px 0 rgba(255, 255, 255, 0.1) inset;
+}
+.opt.sel {
+    background: rgba(255, 255, 255, 0.07);
+    border-color: rgba(255, 255, 255, 0.18); color: #fff;
+    box-shadow: 0 2px 6px -2px rgba(0, 0, 0, 0.4), 0 1px 0 rgba(255, 255, 255, 0.08) inset;
+}
 
 /* ============================================================
    СПИСКИ / СТРОКИ — стеклянные, без внешних скролов
    ============================================================ */
-.wrap { max-width: 1180px; margin: 0 auto; padding: 18px 22px 44px }
+.wrap { max-width: 1280px; margin: 0 auto; padding: 18px 22px 44px }
 .view { display: none }
 .view.active { display: block; animation: viewIn 0.26s ease }
 @keyframes viewIn { from { opacity: 0; transform: translateY(8px) } to { opacity: 1; transform: none } }
@@ -337,37 +381,87 @@ label.fl { font-size: 9.5px; letter-spacing: 0.1em; text-transform: uppercase; c
 .theme-card[data-theme="halloween"] { --tc: rgba(255, 140, 26, 0.7); --tc-bg: rgba(255, 140, 26, 0.14); --tc-glow: rgba(255, 140, 26, 0.8) }
 
 /* ============================================================
-   ВЫБОР ИГРОКА (как в старой админке)
+   ВЫБОР ИГРОКА — liquid glass
    ============================================================ */
-.picker { position: relative; flex: 1 1 190px; min-width: 0 }
-.picker .field { padding-right: 36px }
+.picker { position: relative; flex: 1 1 190px; min-width: 0; z-index: 20 }
+/* Открытый список поднимаем выше соседних карточек */
+.picker.open, .pick.open { z-index: 950 }
+.picker .field { padding-right: 46px }
+
+/* Круглая кнопка-стрелка: та же liquid glass кнопка, только круг */
 .picker .caret {
-    position: absolute; top: 50%; right: 7px; transform: translateY(-50%);
-    width: 26px; height: 26px; border-radius: 50%; cursor: pointer;
+    position: absolute; top: 50%; right: 8px; transform: translateY(-50%);
+    width: 30px; height: 30px; border-radius: 50%; cursor: pointer;
     display: grid; place-items: center; font-size: 11px; color: var(--muted);
-    background: var(--glass); border: 0.5px solid rgba(255, 255, 255, 0.14);
-    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.07), rgba(0, 0, 0, 0.28));
+    border: 0.5px solid rgba(255, 255, 255, 0.16);
+    backdrop-filter: blur(10px) saturate(180%); -webkit-backdrop-filter: blur(10px) saturate(180%);
+    box-shadow: 0 3px 8px -4px rgba(0, 0, 0, 0.5), 0 1px 0 rgba(255, 255, 255, 0.12) inset;
+    transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
 }
-.picker .caret:hover { color: #fff; border-color: rgba(255, 215, 0, 0.4) }
+.picker .caret:hover {
+    color: #fff; border-color: rgba(255, 215, 0, 0.45);
+    box-shadow: 0 4px 12px -4px rgba(255, 180, 40, 0.35), 0 1px 0 rgba(255, 255, 255, 0.18) inset;
+}
+.picker.open .caret {
+    transform: translateY(-50%) rotate(180deg);
+    color: var(--gold); border-color: rgba(255, 215, 0, 0.5);
+    box-shadow: 0 4px 14px -4px rgba(255, 180, 40, 0.45), 0 0 0 1px rgba(255, 215, 0, 0.18) inset;
+}
+
+/* Список: плотное стекло — текст под ним не просвечивает */
 .plist {
-    position: absolute; z-index: 900; left: 0; right: 0; top: calc(100% + 6px);
-    max-height: 210px; overflow-y: auto; padding: 6px; border-radius: 18px; display: none; flex-direction: column; gap: 5px;
-    background: rgba(16, 20, 28, 0.9); border: 0.5px solid var(--gold-line);
-    backdrop-filter: var(--blur); -webkit-backdrop-filter: var(--blur);
-    box-shadow: 0 18px 36px -16px rgba(0, 0, 0, 0.85), 0 0 0 0.5px rgba(255, 255, 255, 0.1) inset;
+    position: absolute; z-index: 9999; left: 0; right: 0; top: calc(100% + 8px);
+    max-height: 210px; overflow-y: auto; overscroll-behavior: contain;
+    padding: 6px; border-radius: 18px; display: none; flex-direction: column; gap: 5px;
+    background-color: #141822;
+    background-image:
+        linear-gradient(135deg, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0.015) 100%),
+        radial-gradient(circle at 50% -20%, rgba(255, 215, 0, 0.12), transparent 70%);
+    border: 0.5px solid rgba(255, 215, 0, 0.35);
+    box-shadow: 0 28px 60px -18px rgba(0, 0, 0, 0.95), 0 0 0 1px rgba(255, 255, 255, 0.06) inset, 0 1px 0 rgba(255, 255, 255, 0.22) inset;
 }
-.picker.open .plist { display: flex; animation: scrollIn 0.18s ease }
-/* скролл списка — общий стеклянный */
+.plist::before {
+    content: ''; position: absolute; left: 0; right: 0; top: 0; height: 38%;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.10), rgba(255, 255, 255, 0) 100%);
+    border-radius: inherit; pointer-events: none; z-index: 0;
+}
+.plist > * { position: relative; z-index: 1 }
+.picker.open .plist { display: flex; animation: scrollIn 0.2s cubic-bezier(0.34, 1.4, 0.64, 1) }
+/* Вынесенный в body список: позицию считает JS, display включаем классом */
+.plist.floating { display: flex; animation: scrollIn 0.2s cubic-bezier(0.34, 1.4, 0.64, 1) }
+
+/* Строки списка — стеклянные кнопки */
 .popt {
-    display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 13px; cursor: pointer; font-size: 12.5px;
-    background: rgba(255, 255, 255, 0.04); border: 0.5px solid rgba(255, 255, 255, 0.08);
-    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    position: relative; overflow: hidden;
+    display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 14px; cursor: pointer; font-size: 13px;
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.01) 50%, rgba(255, 255, 255, 0.04));
+    border: 0.5px solid rgba(255, 255, 255, 0.09);
+    backdrop-filter: blur(10px) saturate(180%); -webkit-backdrop-filter: blur(10px) saturate(180%);
+    box-shadow: 0 2px 6px -2px rgba(0, 0, 0, 0.4), 0 1px 0 rgba(255, 255, 255, 0.06) inset;
+    transition: background 0.18s ease, border-color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
 }
-.popt:hover { background: rgba(255, 215, 0, 0.12); border-color: rgba(255, 215, 0, 0.3) }
-.popt.sel { border-color: rgba(255, 215, 0, 0.5); background: rgba(255, 215, 0, 0.14) }
+.popt::before {
+    content: ''; position: absolute; left: 0; right: 0; top: 0; height: 50%;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.10), rgba(255, 255, 255, 0) 100%);
+    border-radius: inherit; pointer-events: none; z-index: 0;
+}
+.popt > * { position: relative; z-index: 1 }
+.popt:hover {
+    background: rgba(255, 255, 255, 0.09);
+    border-color: rgba(255, 255, 255, 0.16); transform: translateY(-2px);
+    box-shadow: 0 8px 18px -6px rgba(0, 0, 0, 0.65), 0 1px 0 rgba(255, 255, 255, 0.1) inset;
+}
+.popt.sel {
+    background: rgba(255, 255, 255, 0.07);
+    border-color: rgba(255, 255, 255, 0.18);
+    box-shadow: 0 2px 6px -2px rgba(0, 0, 0, 0.4), 0 1px 0 rgba(255, 255, 255, 0.08) inset;
+}
+.popt.sel .pn { color: #fff }
 .popt .pn { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
-.popt .crown { font-size: 11px }
-.popt .pid { margin-left: auto; font-size: 9.5px; color: var(--faint); font-family: ui-monospace, Menlo, monospace; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 120px }
+.popt .crown { font-size: 11px; flex-shrink: 0 }
+.popt .pid { margin-left: auto; font-size: 9.5px; color: var(--faint); font-family: ui-monospace, Menlo, monospace; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 120px; transition: color 0.15s ease }
+.popt:hover .pid { color: rgba(255, 255, 255, 0.8) }
 .pempty { text-align: center; color: var(--faint); font-size: 11.5px; padding: 9px 0 }
 .ban-row { display: grid; gap: 8px; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 92px auto; align-items: stretch }
 .unb-row { display: grid; gap: 8px; grid-template-columns: minmax(0, 1.4fr) auto; align-items: stretch }
@@ -381,6 +475,27 @@ label.fl { font-size: 9.5px; letter-spacing: 0.1em; text-transform: uppercase; c
 .poll-opt { display: grid; grid-template-columns: minmax(90px, 1.2fr) 1fr auto; gap: 9px; align-items: center; margin-top: 8px; padding: 7px 10px; border-radius: 14px; background: rgba(0, 0, 0, 0.26); border: 0.5px solid rgba(255, 255, 255, 0.1) }
 .poll-opt .po-t { font-size: 12px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 .poll-opt .po-c { font-family: ui-monospace, Menlo, monospace; font-size: 11px; color: var(--gold); white-space: nowrap }
+/* ============================================================
+   МЕМ-КОИН
+   ============================================================ */
+.mc-admin-chart {
+    margin-top: 10px;
+    height: 190px;
+    border-radius: 18px;
+    overflow: hidden;
+    background: linear-gradient(180deg, rgba(255, 215, 0, 0.05), rgba(0, 0, 0, 0.18));
+    border: 0.5px solid rgba(255, 255, 255, 0.08);
+}
+.mc-admin-chart canvas.mc-fallback { display: block; width: 100%; height: 100%; }
+.mc-state-line {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    flex-wrap: wrap;
+    margin-top: 10px;
+}
+.mc-state-line .cmd { white-space: nowrap; }
+
 /* ============================================================
    ЛОГ / ТОСТ / МОДАЛКА
    ============================================================ */
@@ -414,8 +529,61 @@ label.fl { font-size: 9.5px; letter-spacing: 0.1em; text-transform: uppercase; c
 .modal-in > * { position: relative; z-index: 2 }
 .modal-in h3 { font-size: 15px; font-weight: 900 }
 
+/* ============================================================
+   ДОСТУП: панель видна только создателю (CREATOR_ID)
+   ============================================================ */
+/* До подтверждения доступа интерфейс скрыт (без мигания контента) */
+body:not(.admin-ok) .nav-island-wrap,
+body:not(.admin-ok) .wrap,
+body:not(.admin-ok) .logbadge { display: none !important; }
+
+.deny-screen { display: none; width: calc(100vw - 20px); max-width: 1080px; margin: 0 auto; padding: 12px 0 60px; }
+body.admin-locked .deny-screen { display: block; }
+
+/* Шапка отказа — такой же liquid glass островок, как хедер панели */
+.deny-nav {
+    position: relative; overflow: hidden;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    padding: 15px 22px; border-radius: 22px;
+    background: rgba(15, 18, 25, 0.6);
+    border: 0.5px solid rgba(255, 255, 255, 0.12);
+    backdrop-filter: var(--blur); -webkit-backdrop-filter: var(--blur);
+    box-shadow: 0 14px 34px -16px rgba(0, 0, 0, 0.75), 0 0 0 0.5px rgba(255, 255, 255, 0.1) inset;
+}
+.deny-nav::before {
+    content: ''; position: absolute; left: 0; right: 0; top: 0; height: 42%; border-top-left-radius: inherit; border-top-right-radius: inherit;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0)); pointer-events: none; z-index: 0;
+}
+.deny-nav > * { position: relative; z-index: 1 }
+.deny-title { white-space: nowrap; font-size: 15px; font-weight: 900; letter-spacing: 0.5px; line-height: 1.15; color: var(--gold); text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5); }
+.deny-sub { font-size: 10px; color: var(--muted); margin-top: 2px; }
+.deny-uid { font-size: 9px; color: var(--faint); letter-spacing: 0.06em; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; margin-top: 2px; }
+.deny-back { text-decoration: none; flex-shrink: 0 }
+.deny-box {
+    position: relative; overflow: hidden;
+    margin-top: 14px; padding: 18px 22px; border-radius: 20px; text-align: center;
+    background: rgba(244, 67, 54, 0.10);
+    border: 1px solid rgba(244, 67, 54, 0.5);
+    backdrop-filter: var(--blur); -webkit-backdrop-filter: var(--blur);
+    box-shadow: 0 14px 34px -16px rgba(0, 0, 0, 0.75), 0 0 24px -8px rgba(244, 67, 54, 0.45), 0 0 0 0.5px rgba(255, 255, 255, 0.08) inset;
+}
+.deny-box::before {
+    content: ''; position: absolute; left: 0; right: 0; top: 0; height: 40%;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0)); pointer-events: none;
+}
+.deny-box > * { position: relative; z-index: 1 }
+.deny-line { font-size: 14px; font-weight: 800; color: #ff8a80; }
+.deny-ids { display: flex; flex-direction: column; gap: 4px; margin-top: 9px; font-size: 12px; color: var(--muted); font-family: ui-monospace, Menlo, monospace; }
+
+/* Промежуточные ширины: статусные плашки уступают место кнопкам,
+   чтобы «Игроки» и остальные вкладки всегда были целиком видны */
+@media (max-width: 1560px) {
+    .user-info .hide-s { display: none }
+    .glass-nav { padding: 14px 18px; gap: 12px }
+    .nav-btn { font-size: 12.5px; padding: 8px 12px }
+}
 @media (max-width: 860px) {
-    .nav-island-wrap { width: calc(100vw - 16px); }
+    .nav-island-wrap { width: calc(100vw - 16px); padding-bottom: 140px; }
     .glass-nav { flex-wrap: wrap; padding: 10px 12px; gap: 8px }
     .nav-brand { order: 1; margin-right: auto } .user-info { order: 2 } .nav-links { order: 3; width: 100%; justify-content: flex-start }
     .nav-sub { display: none }
@@ -423,30 +591,95 @@ label.fl { font-size: 9.5px; letter-spacing: 0.1em; text-transform: uppercase; c
     .logbadge { top: auto; bottom: 14px; right: 12px }
     .wrap { padding: 14px 12px 70px }
     .g2, .g3 { grid-template-columns: 1fr }
+    /* Экран отказа на узких экранах: кнопка встаёт под брендом */
+    .deny-screen { width: calc(100vw - 16px); }
+    .deny-nav { flex-wrap: wrap; padding: 12px 14px; gap: 10px }
+    .deny-title { font-size: 13.5px }
+}
+@media (max-width: 768px) {
+    /* «Вернуться в игру» — у левого края, круглые кнопки — прижаты вправо */
+    .nav-links {
+        display: flex; align-items: center; gap: 10px;
+        flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden;
+        scrollbar-width: none; -ms-overflow-style: none;
+    }
+    .nav-links::-webkit-scrollbar { display: none }
+    .nav-links .nav-back { display: inline-flex; flex: 0 0 auto; margin: 0 }
+    .nav-links .nav-spacer { display: none !important }
+    .nav-emojis {
+        display: flex; align-items: center; justify-content: flex-end;
+        gap: 6px; flex-wrap: nowrap; margin-left: auto; margin-right: 22px; flex: 0 0 auto;
+    }
+    .nav-btn {
+        width: 34px; height: 34px; padding: 0 !important; gap: 0;
+        justify-content: center; border-radius: 50% !important;
+        line-height: 1; flex: 0 0 auto; text-align: center;
+    }
+    .nav-btn > span:not(:first-child) { display: none !important }
+    .nav-btn > span:first-child { display: block; font-size: 15px; line-height: 1 }
+    .nav-btn:hover { transform: none }
+    .nav-btn:active { transform: scale(0.9) }
+    .nav-btn.active {
+        background: rgba(255, 255, 255, 0.15); border-color: rgba(255, 255, 255, 0.25); color: #fff;
+        box-shadow: 0 4px 8px -4px rgba(0, 0, 0, 0.25), 0 0 0 0.5px rgba(255, 255, 255, 0.12) inset;
+    }
+}
+@media (max-width: 480px) {
+    .nav-links { gap: 7px }
+    .nav-emojis { gap: 5px; margin-right: 10px }
+    .nav-btn { width: 30px; height: 30px }
+    .nav-btn > span:first-child { font-size: 13px }
+}
+@media (max-width: 480px) {
+    .deny-title { white-space: normal; font-size: 12.5px }
+    .deny-back { width: 100%; justify-content: center }
 }
 </style>
 </head>
 <body>
+
+<!-- ================= ЭКРАН ОТКАЗА: показывается всем, кроме создателя ================= -->
+<div class="deny-screen" id="denyScreen">
+    <div class="deny-nav">
+        <div class="nav-brand">
+            <div class="nav-logo">⚒</div>
+            <div class="nav-bt">
+                <div class="deny-title">DILIC ADMIN PANEL</div>
+                <div class="deny-sub">Расширенная панель управления</div>
+                <div class="deny-uid" id="denyUid">UID: —</div>
+            </div>
+        </div>
+        <a class="btn gold deny-back" href="index.html">← Вернуться в игру</a>
+    </div>
+    <div class="deny-box" id="denyBox"></div>
+</div>
 
 <!-- ================= ХЕДЕР — liquid glass островок ================= -->
 <div class="nav-island-wrap">
 <nav class="glass-nav">
     <div class="nav-brand">
         <div class="nav-logo">⚒</div>
-        <div class="nav-bt"><div class="nav-title">DILIC ADMIN</div><div class="nav-sub" id="adminUid">UID: creator_dilik</div></div>
+        <div class="nav-bt"><div class="nav-title">DILIC ADMIN</div><div class="nav-sub" id="adminUid">UID: —</div></div>
     </div>
 
     <div class="nav-links" id="navLinks">
-        <button class="nav-btn active" data-view="updates"><span>🚀</span><span>Обновы</span><span class="nav-count off" id="ncUpd">нет</span></button>
-        <button class="nav-btn" data-view="screens"><span>🖥</span><span>Экраны работ</span><span class="nav-count off" id="ncScr">выкл</span></button>
-        <button class="nav-btn" data-view="events"><span>🎃</span><span>Ивенты</span><span class="nav-count off" id="ncEvt">нет</span></button>
-        <button class="nav-btn" data-view="social"><span>🗳</span><span>Анонсы и опросы</span></button>
-        <button class="nav-btn" data-view="players"><span>👥</span><span>Игроки</span></button>
+        <a class="btn gold nav-back" href="index.html">← Вернуться в игру</a>
+        <div class="nav-emojis">
+            <button class="nav-btn active" data-view="updates"><span>🚀</span><span>Обновы</span><span class="nav-count off" id="ncUpd">нет</span></button>
+            <button class="nav-btn" data-view="screens"><span>🖥</span><span>Экраны работ</span><span class="nav-count off" id="ncScr">выкл</span></button>
+            <button class="nav-btn" data-view="events"><span>🎃</span><span>Ивенты</span><span class="nav-count off" id="ncEvt">нет</span></button>
+            <button class="nav-btn" data-view="memecoin"><span>🪙</span><span>Мем-коин</span><span class="nav-count off" id="ncMc">выкл</span></button>
+            <button class="nav-btn" data-view="social"><span>🗳</span><span>Анонсы и опросы</span></button>
+            <button class="nav-btn" data-view="players"><span>👥</span><span>Игроки</span></button>
+        </div>
+        <!-- Невидимый дубликат кнопки: только уравнивает ширину, чтобы эмодзи стояли по центру -->
+        <a class="btn gold nav-back nav-spacer" href="index.html" aria-hidden="true" tabindex="-1">← Вернуться в игру</a>
     </div>
 
     <div class="user-info">
         <div class="currency hide-s" id="pillUpd" title="Статус обнов"><span class="dot"></span><span id="pillUpdT">обнов нет</span></div>
         <div class="currency hide-s" id="pillScr" title="Экран работ"><span class="dot"></span><span id="pillScrT">открыта</span></div>
+        <div class="currency hide-s" id="pillDb" title="Подключение к Firebase"><span class="dot"></span><span id="pillDbT">база…</span></div>
         <button class="btn xs" id="btnLog">📟</button>
     </div>
 </nav>
@@ -617,6 +850,77 @@ label.fl { font-size: 9.5px; letter-spacing: 0.1em; text-transform: uppercase; c
     </div>
 </section>
 
+<!-- ================= МЕМ-КОИН ================= -->
+<section class="view" data-view="memecoin">
+    <div class="vhead">
+        <div><h2>🪙 DILIC MEME COIN</h2><p>Включение монеты, целая цена за DMC и сжигание cap</p></div>
+        <div class="right"><span class="currency" id="mcAdminState"><span class="dot"></span><span id="mcAdminStateT">монета закрыта</span></span></div>
+    </div>
+
+    <div class="grid g2">
+        <div class="lg card">
+            <div class="card-h"><h3>⚙️ Управление монетой</h3><span class="cmd">/memecoin</span></div>
+            <div class="row">
+                <button class="btn xs ok" id="mcEnableBtn">▶ Включить монету</button>
+                <button class="btn xs danger" id="mcDisableBtn">🔥 Закрыть и сжечь cap</button>
+            </div>
+            <p class="hint" style="margin-top:9px">
+                Пока монета выключена, игроки не могут покупать и продавать DMC.
+                Кнопка «Закрыть» обнуляет банк и сжигает все DMC у игроков — это необратимо.
+            </p>
+
+            <div class="grid g3" style="margin-top:13px;gap:9px">
+                <div class="lg tile"><div class="t-n">Цена DMC</div><div class="t-v" id="mcAdminPrice">—</div><div class="t-s">за 1 монету</div></div>
+                <div class="lg tile"><div class="t-n">Банк</div><div class="t-v" id="mcAdminBank">0</div><div class="t-s">монет игры</div></div>
+                <div class="lg tile"><div class="t-n">В обороте</div><div class="t-v" id="mcAdminSupply">0</div><div class="t-s">DMC</div></div>
+                <div class="lg tile gold"><div class="t-n">Капитализация</div><div class="t-v" id="mcAdminCap">0</div><div class="t-s">цена × оборот</div></div>
+            </div>
+
+            <div class="mc-state-line">
+                <span class="cmd">последнее сжигание: <span id="mcAdminBurn">не было</span></span>
+            </div>
+        </div>
+
+        <div class="lg card">
+            <div class="card-h"><h3>💰 Цена за 1 DMC</h3><span class="cmd">целые числа</span></div>
+            <div class="row">
+                <input class="field" id="mcPriceInput" type="number" min="1" step="1" placeholder="например 100" inputmode="numeric">
+                <button class="btn xs gold" id="mcSetPriceBtn">Установить цену</button>
+            </div>
+            <p class="hint" style="margin-top:8px">
+                Только целое число: 100, 250, 1000. Дробные вроде 100.998989 не принимаются.
+                Дальше цена сама растёт от покупок игроков и падает от продаж.
+            </p>
+
+            <div class="blk-h sep">📈 График цены<span class="line"></span></div>
+            <div class="mc-admin-chart" id="mcAdminChart"></div>
+            <p class="hint" style="margin-top:8px">Точки появляются после каждой сделки игрока или смены цены админом.</p>
+
+            <div class="blk-h sep">🏦 Пополнить банк<span class="line"></span></div>
+            <div class="row" style="margin-top:9px">
+                <input class="field" id="mcBankInput" type="number" min="1" step="1" placeholder="сколько монет игры" inputmode="numeric">
+                <button class="btn xs ok" id="mcBankAddBtn">🏦 Пополнить</button>
+            </div>
+            <p class="hint" style="margin-top:8px">
+                Банк — монеты игры, из которых платят продавцам DMC. Если он пуст,
+                продать получится только на сумму, которая в нём есть.
+            </p>
+        </div>
+
+        <div class="lg card">
+            <div class="card-h"><h3>🧠 Как это работает</h3></div>
+            <p class="hint">
+                <b>Покупка:</b> игрок тратит монеты игры, они уходят в банк, а ему начисляются DMC.
+                Чем крупнее покупка относительно банка, тем сильнее растёт цена.<br><br>
+                <b>Продажа:</b> игрок отдаёт DMC, получает монеты игры из банка. Цена падает.
+                Если в банке не хватает монет, продажа проходит частично.<br><br>
+                <b>Закрытие:</b> банк и весь оборот DMC сгорают, у игроков обнуляются остатки.
+                После включения монета стартует заново с цены, которую ты задашь.
+            </p>
+        </div>
+    </div>
+</section>
+
 <!-- ================= АНОНСЫ И ОПРОСЫ ================= -->
 <section class="view" data-view="social">
     <div class="vhead"><div><h2>📢 Анонсы и опросы</h2><p>Уходит в игру в реальном времени</p></div></div>
@@ -729,13 +1033,56 @@ label.fl { font-size: 9.5px; letter-spacing: 0.1em; text-transform: uppercase; c
 <div class="modal" id="modal"><div class="modal-in" id="modalIn"></div></div>
 <div class="toast" id="toast"></div>
 
-<!-- Firebase грузится ПЕРЕД админкой и АСИНХРОННО: если сеть недоступна,
-     страница всё равно рисуется, а admin-preview.js работает на локальном кэше. -->
+<!-- Firebase грузится ПЕРЕД админкой: без него панель не откроется
+     (доступ проверяется по CREATOR_ID из firebase-config.js). -->
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+<!-- Свечной график мем-коина (как на бирже) -->
+<script async src="https://unpkg.com/lightweight-charts@4.1.0/dist/lightweight-charts.standalone.production.js" onload="window.__lwcReady&&window.__lwcReady()" onerror="window.__lwcFailed=1"></script>
 <script>window.addEventListener("error", e => { if (String(e.message).toLowerCase().includes("firebase")) {
-  console.warn("Firebase SDK не загрузился — админка работает на локальном кэше"); } });</script>
-<script src="firebase-config.js" onerror="window.__noFirebase=1"></script>
-<script src="admin-preview.js"></script>
+  console.warn("Firebase SDK не загрузился — админка не откроется"); } });</script>
+<script src="firebase-config.js?v=0.1.47" onerror="window.__noFirebase=1"></script>
+<script>
+/* ============================================================
+   ДОСТУП: содержимое админки грузится ТОЛЬКО для создателя.
+   Без входа или чужому игроку скрипт панели не подключается вовсе,
+   а вместо интерфейса показывается экран отказа.
+   ============================================================ */
+(function () {
+    var uid = null;
+    try { uid = localStorage.getItem('userId'); } catch (e) {}
+
+    var creator = null;
+    try { creator = (typeof CREATOR_ID !== 'undefined') ? CREATOR_ID : null; } catch (e) {}
+
+    var uidEl = document.getElementById('denyUid');
+    if (uidEl) uidEl.textContent = 'UID: ' + (uid || '—');
+
+    var box = document.getElementById('denyBox');
+
+    function deny(line, withIds) {
+        document.body.classList.add('admin-locked');
+        if (!box) return;
+        box.innerHTML = '<div class="deny-line">⚠️ ' + line + '</div>'
+            + (withIds
+                ? '<div class="deny-ids"><span>Ваш ID: ' + (uid || '—') + '</span><span>ID создателя: ' + creator + '</span></div>'
+                : '');
+    }
+
+    if (!creator) { deny('Не удалось загрузить конфигурацию. Обнови страницу.', false); return; }
+    if (!uid) { deny('Вы не авторизованы. Сначала войдите в игру', true); return; }
+    if (uid !== creator) { deny('У вас нет доступа', true); return; }
+
+    // Доступ подтверждён — показываем интерфейс и подключаем админку
+    document.body.classList.add('admin-ok');
+    var s = document.createElement('script');
+    s.src = 'admin-preview.js?v=0.1.47';
+    s.onerror = function () {
+        document.body.classList.remove('admin-ok');
+        deny('Не удалось загрузить панель. Обнови страницу.', false);
+    };
+    document.body.appendChild(s);
+})();
+</script>
 </body>
 </html>
