@@ -79,7 +79,7 @@ class ClickerGame {
         this.announcementsRef = null;
         this.exchangeFrom = null;
         this._seasonAutoScrolled = false;
-        
+
         // ===== ОПТИМИЗАЦИЯ: состояние сезонной ленты и UI =====
         this._seasonBarFrame = null;      // rAF-троттлинг прогресс-бара сезона
         this._tiersCache = null;          // кэш узлов ленты сезона (без пересоздания DOM)
@@ -93,7 +93,7 @@ class ClickerGame {
         this._saveBound = false;
         this._eventAccum = 0;             // накопление вклада в ивент до отправки в БД
         this._eventFlushTimer = null;
-        
+
         // Максимум уровней сезонного пропуска. Было 150 — из-за этого лента
         // строила 300 ячеек и 450 картинок, что и грузило мобильные устройства.
         this.MAX_SEASON_LEVEL = 50;
@@ -113,14 +113,14 @@ class ClickerGame {
         this._leaderboardPendingType = null;
         // Сколько строк рисуем в списке (остальные остаются в кэше для поиска)
         this.LEADERBOARD_LIMIT = 100;
-        
+
         this.MONEY_ICON = GAME_LOCAL_ICONS.money; this.MONEY_ICON_REMOTE = GAME_REMOTE_ICONS.money;
         // Картинка дилика. Сначала локальный файл рядом с игрой: внешние
         // адреса у части игроков блокируются, и иконка не отображалась.
         this.DILICKS_ICON_REMOTE = GAME_REMOTE_ICONS.dilicks;
         this.DILICKS_ICON = GAME_LOCAL_ICONS.dilicks;
-        
-        
+
+
         // limited: true — скин из ивента/колеса/сезона, его нельзя купить в магазине.
         // По этому флагу работает фильтр «ЛИМИТКИ» в инвентаре.
         this.skinsData = {
@@ -144,30 +144,30 @@ class ClickerGame {
         // платформа кликера на главной (accent — рамка, glow — свечение,
         // tint — заливка карточки).
         this.skinColors = {
-            'uragan_dragon_top3':   { accent: '#2f9bff', glow: 'rgba(47, 155, 255, 0.55)',  tint: 'rgba(47, 155, 255, 0.12)' },
-            'uragan_holo_top10':    { accent: '#00ffff', glow: 'rgba(0, 255, 255, 0.45)',   tint: 'rgba(0, 255, 255, 0.10)' },
-            'uragan_banana_top50':  { accent: '#ff1744', glow: 'rgba(255, 23, 68, 0.60)',   tint: 'rgba(255, 23, 68, 0.12)' },
+            'uragan_dragon_top3': { accent: '#2f9bff', glow: 'rgba(47, 155, 255, 0.55)', tint: 'rgba(47, 155, 255, 0.12)' },
+            'uragan_holo_top10': { accent: '#00ffff', glow: 'rgba(0, 255, 255, 0.45)', tint: 'rgba(0, 255, 255, 0.10)' },
+            'uragan_banana_top50': { accent: '#ff1744', glow: 'rgba(255, 23, 68, 0.60)', tint: 'rgba(255, 23, 68, 0.12)' },
             'uragan_cursor_top100': { accent: '#c0c0c0', glow: 'rgba(192, 192, 192, 0.40)', tint: 'rgba(192, 192, 192, 0.08)' },
-            'wheel_dragon_skin':    { accent: '#a855f7', glow: 'rgba(168, 85, 247, 0.60)',  tint: 'rgba(168, 85, 247, 0.12)' },
-            'wheel_ghost_skin':     { accent: '#f5f5ff', glow: 'rgba(245, 245, 255, 0.65)', tint: 'rgba(245, 245, 255, 0.12)' },
-            'halloween_pumpkin':    { accent: '#ff8c1a', glow: 'rgba(255, 140, 26, 0.60)',  tint: 'rgba(255, 140, 26, 0.12)' }
+            'wheel_dragon_skin': { accent: '#a855f7', glow: 'rgba(168, 85, 247, 0.60)', tint: 'rgba(168, 85, 247, 0.12)' },
+            'wheel_ghost_skin': { accent: '#f5f5ff', glow: 'rgba(245, 245, 255, 0.65)', tint: 'rgba(245, 245, 255, 0.12)' },
+            'halloween_pumpkin': { accent: '#ff8c1a', glow: 'rgba(255, 140, 26, 0.60)', tint: 'rgba(255, 140, 26, 0.12)' }
         };
 
         // Награды хэллоуин-ивента за личные конфеты. Скин выдаётся здесь,
         // а не промокодом: конфеты собираются кликами в ивенте.
         this.halloweenRewards = [
-            { at: 5000,    type: 'money',   value: 50000,   label: '50 000 монет' },
-            { at: 20000,   type: 'dilicks', value: 5000,    label: '5 000 диликов' },
-            { at: 100000,  type: 'money',   value: 250000,  label: '250 000 монет' },
-            { at: 500000,  type: 'dilicks', value: 50000,   label: '50 000 диликов' },
-            { at: 1000000, type: 'skin',    skinId: 'halloween_pumpkin', label: 'Скин «Тыквенный дилик» + 100 000 диликов', extraDilicks: 100000 }
+            { at: 5000, type: 'money', value: 50000, label: '50 000 монет' },
+            { at: 20000, type: 'dilicks', value: 5000, label: '5 000 диликов' },
+            { at: 100000, type: 'money', value: 250000, label: '250 000 монет' },
+            { at: 500000, type: 'dilicks', value: 50000, label: '50 000 диликов' },
+            { at: 1000000, type: 'skin', skinId: 'halloween_pumpkin', label: 'Скин «Тыквенный дилик» + 100 000 диликов', extraDilicks: 100000 }
         ];
 
         // Награды за топ-3 по конфетам (общая копилка ивента).
         this.halloweenTopRewards = [
             { place: 1, medal: '🥇', money: 1000000, dilicks: 100000, title: '1 место' },
-            { place: 2, medal: '🥈', money: 500000,  dilicks: 50000,  title: '2 место' },
-            { place: 3, medal: '🥉', money: 250000,  dilicks: 25000,  title: '3 место' }
+            { place: 2, medal: '🥈', money: 500000, dilicks: 50000, title: '2 место' },
+            { place: 3, medal: '🥉', money: 250000, dilicks: 25000, title: '3 место' }
         ];
 
         // Фильтр инвентаря: 'all' — все скины, 'limited' — только лимитные.
@@ -180,7 +180,7 @@ class ClickerGame {
         // Конфетный бонус на главной: раз в 4 часа можно забрать 25 конфет.
         this.CANDY_BONUS_AMOUNT = 2500;
         this.CANDY_BONUS_COOLDOWN = 4 * 60 * 60 * 1000;
-        
+
         this.achievementsData = [
             { id: 'firstClick', name: 'Первый шаг', description: 'Сделайте первый клик', icon: 'https://cdn-icons-png.flaticon.com/512/4366/4366891.png', condition: (data) => data.clicks >= 1, reward: { money: 100, dilicks: 10 } },
             { id: 'clicker100', name: 'Начинающий кликер', description: 'Сделайте 100 кликов', icon: 'https://cdn-icons-png.flaticon.com/512/4366/4366891.png', condition: (data) => data.clicks >= 100, reward: { money: 500, dilicks: 50 } },
@@ -201,7 +201,7 @@ class ClickerGame {
             { id: 'uraganLord', name: 'Повелитель урагана', description: 'Получите скин ДИЛИК ЛОРД в ивенте', icon: this.DILICKS_ICON, condition: (data) => data.inventory && data.inventory.includes('uragan_holo_top10'), reward: { money: 25000, dilicks: 5000 } },
             { id: 'halloweenKing', name: 'Повелитель тыкв', description: 'Получите хэллоуинский скин ТЫКВЕННЫЙ ДИЛИК', icon: this.DILICKS_ICON, condition: (data) => data.inventory && data.inventory.includes('halloween_pumpkin'), reward: { money: 10000, dilicks: 1000 } }
         ];
-        
+
         this.promocodesData = {
             'WELCOME': { code: 'WELCOME', reward: { money: 500, dilicks: 100 }, description: 'Приветственный бонус', maxActivations: 1, expiryDate: null },
             'DILICKS100': { code: 'DILICKS100', reward: { money: 0, dilicks: 100 }, description: '100 диликов в подарок', maxActivations: 1, expiryDate: null },
@@ -215,26 +215,26 @@ class ClickerGame {
         };
         // ===== РЕТЕНШЕН-КОНСТАНТЫ =====
         this.STREAK_DAYS_PER_WEEK = 7;                   // дней в одной неделе стрика
-        this.STREAK_WEEK_MULT     = 2;                   // награды недели ×2 каждую новую неделю
-        this.WEEKLY_STREAK_DAYS   = this.STREAK_DAYS_PER_WEEK; // совместимость старых ссылок
-        this.OFFLINE_CAP_MS      = 8 * 60 * 60 * 1000;  // 8 часов накопления
-        this.OFFLINE_MIN_MS      = 5000;                 // 5 секунд минимум (показывать модалку и при коротком выходе)
-        this.OFFLINE_EFFICIENCY  = 0.3;                  // 30% скорости автокликера
-        this.DAILY_QUEST_COUNT   = 3;
+        this.STREAK_WEEK_MULT = 2;                   // награды недели ×2 каждую новую неделю
+        this.WEEKLY_STREAK_DAYS = this.STREAK_DAYS_PER_WEEK; // совместимость старых ссылок
+        this.OFFLINE_CAP_MS = 8 * 60 * 60 * 1000;  // 8 часов накопления
+        this.OFFLINE_MIN_MS = 5000;                 // 5 секунд минимум (показывать модалку и при коротком выходе)
+        this.OFFLINE_EFFICIENCY = 0.3;                  // 30% скорости автокликера
+        this.DAILY_QUEST_COUNT = 3;
         this.PRESTIGE_RESET_COST = 1000000;              // монет для сброса
-        this.PRESTIGE_BONUS      = 0.10;                 // +10% за ранг навсегда
-        this.REFERRAL_BONUS      = { money: 5000, dilicks: 500 };
+        this.PRESTIGE_BONUS = 0.10;                 // +10% за ранг навсегда
+        this.REFERRAL_BONUS = { money: 5000, dilicks: 500 };
         // Каталог доната. price в рублях. id — ключ для verifyPayment.
         this.DONATE_ITEMS = [
-            { id: 'pack_small',  name: 'Голос поддержки',  price: 100,  reward: { dilicks: 2000 },           desc: '2 000 диликов' },
-            { id: 'pack_medium', name: 'Щедрая рука',       price: 300,  reward: { dilicks: 8000 },           desc: '8 000 диликов' },
-            { id: 'pack_large',  name: 'Патрон Dilic Team', price: 1000, reward: { dilicks: 30000, premiumPass: true }, desc: '30 000 диликов + премиум-пропуск' },
-            { id: 'skin_support',name: 'Скин «Патрон»',     price: 500,  reward: { skin: 'patron_skin' },     desc: 'Лимитный скин ×10 + 5 000 диликов' },
-            { id: 'skip_month',  name: 'Скип на месяц',     price: 200,  reward: { wheelSkip: true },         desc: 'Пропуск анимации колеса на 30 дней' }
+            { id: 'pack_small', name: 'Голос поддержки', price: 100, reward: { dilicks: 2000 }, desc: '2 000 диликов' },
+            { id: 'pack_medium', name: 'Щедрая рука', price: 300, reward: { dilicks: 8000 }, desc: '8 000 диликов' },
+            { id: 'pack_large', name: 'Патрон Dilic Team', price: 1000, reward: { dilicks: 30000, premiumPass: true }, desc: '30 000 диликов + премиум-пропуск' },
+            { id: 'skin_support', name: 'Скин «Патрон»', price: 500, reward: { skin: 'patron_skin' }, desc: 'Лимитный скин ×10 + 5 000 диликов' },
+            { id: 'skip_month', name: 'Скип на месяц', price: 200, reward: { wheelSkip: true }, desc: 'Пропуск анимации колеса на 30 дней' }
         ];
         this.init();
     }
-    
+
     // Красит платформу кликера в цвет надетого скина.
     // Цвета нет — снимаем тему, остаётся обычное оформление.
     applySkinTheme(skinId) {
@@ -268,21 +268,38 @@ class ClickerGame {
         };
         return multipliers[skinId] || 1;
     }
-    
+
     showToast(message, type = 'info') {
-        const existingToast = document.querySelector('.toast-notification');
-        if (existingToast) existingToast.remove();
+        // Убираем все прежние уведомления (в т.ч. скрытые после анимации),
+        // чтобы под новым не оставалось старого.
+        document.querySelectorAll('.toast-notification').forEach(t => t.remove());
+        const useV2 = !!(this.userData && this.userData.settings && this.userData.settings.toastV2);
         const toast = document.createElement('div');
-        toast.className = `toast-notification ${type}`;
+        toast.className = `toast-notification ${type}${useV2 ? ' toast-v2' : ''}`;
         toast.innerHTML = message;
         document.body.appendChild(toast);
         setTimeout(() => toast.classList.add('show'), 10);
+        // V2: стартует узкой «капелькой» и плавно растекается от центра
+        // в обе стороны до нужной длины (transform-origin:50% в CSS).
+        if (useV2) {
+            toast.style.transform = 'translateX(-50%) translateY(100px) scaleX(0.08)';
+            requestAnimationFrame(() => {
+                toast.style.transition = 'transform 0.65s cubic-bezier(0.22, 1.2, 0.36, 1)';
+                toast.style.transform = 'translateX(-50%) translateY(0) scaleX(1)';
+            });
+        }
         setTimeout(() => {
+            // Уход: не сжимаемся обратно — просто уезжаем вниз.
+            if (useV2) {
+                toast.style.transition = 'transform 0.3s ease-in, opacity 0.3s ease-in';
+                toast.style.transform = 'translateX(-50%) translateY(100px) scaleX(1)';
+                toast.style.opacity = '0';
+            }
             toast.classList.remove('show');
-            setTimeout(() => toast.remove(), 300);
+            setTimeout(() => toast.remove(), 400);
         }, 3000);
     }
-    
+
     showLoader(show) {
         let loader = document.getElementById('globalLoader');
         if (show) {
@@ -300,7 +317,7 @@ class ClickerGame {
             setTimeout(() => { if (loader && loader.parentNode) loader.remove(); }, 300);
         }
     }
-    
+
     initBanListener() {
         const userId = localStorage.getItem('userId');
         if (!userId) return;
@@ -331,7 +348,7 @@ class ClickerGame {
             }
         });
     }
-    
+
     async checkBanStatus() {
         const userId = localStorage.getItem('userId');
         if (!userId) return { isBanned: false };
@@ -351,7 +368,7 @@ class ClickerGame {
             return { isBanned: false };
         }
     }
-    
+
     showBanScreen(reason, endTime, isPermanent) {
         const banOverlay = document.getElementById('banOverlay');
         const banReasonText = document.getElementById('banReasonText');
@@ -369,7 +386,7 @@ class ClickerGame {
             if (el) el.style.pointerEvents = 'none';
         });
     }
-    
+
     hideBanScreen() {
         const banOverlay = document.getElementById('banOverlay');
         if (banOverlay) banOverlay.style.display = 'none';
@@ -377,7 +394,7 @@ class ClickerGame {
             if (el) el.style.pointerEvents = '';
         });
     }
-    
+
     updateBanTimer(endTime) {
         const banTimerDisplay = document.getElementById('banTimerDisplay');
         if (!banTimerDisplay) return;
@@ -393,7 +410,7 @@ class ClickerGame {
             banTimerDisplay.textContent = `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
         }
     }
-    
+
     loadGlobalAnnouncements() {
         const container = document.getElementById('globalAnnouncements');
         if (!container) return;
@@ -427,7 +444,7 @@ class ClickerGame {
             }
         });
     }
-    
+
     initMaintenanceListener() {
         const maintRef = firebase.database().ref('maintenance');
         maintRef.on('value', (snapshot) => {
@@ -506,7 +523,7 @@ class ClickerGame {
             }
         });
     }
-    
+
     checkPerformanceMode() {
         const isSlowDevice = () => {
             const ua = navigator.userAgent.toLowerCase();
@@ -547,7 +564,7 @@ class ClickerGame {
             });
         }
     }
-    
+
     // ===== SCHEMA MIGRATIONS =====
     // Все новые поля для daily/streak/quests/offline/prestige/referral/donate
     // инициализируются здесь один раз при первом входе после обновления игры.
@@ -640,20 +657,20 @@ class ClickerGame {
     // Награда за день стрика (растёт каждую неделю ×2, без потолка)
     getStreakReward(streakDay) {
         const base = [
-            { money: 500,    dilicks: 50,   label: '500 монет + 50 диликов' },
-            { money: 1000,   dilicks: 100,  label: '1 000 монет + 100 диликов' },
-            { money: 2000,   dilicks: 200,  label: '2 000 монет + 200 диликов' },
-            { money: 4000,   dilicks: 400,  label: '4 000 монет + 400 диликов' },
-            { money: 8000,   dilicks: 800,  label: '8 000 монет + 800 диликов' },
-            { money: 15000,  dilicks: 1500, label: '15 000 монет + 1 500 диликов' },
-            { money: 30000,  dilicks: 3000, label: '30 000 монет + 3 000 диликов' }
+            { money: 500, dilicks: 50, label: '500 монет + 50 диликов' },
+            { money: 1000, dilicks: 100, label: '1 000 монет + 100 диликов' },
+            { money: 2000, dilicks: 200, label: '2 000 монет + 200 диликов' },
+            { money: 4000, dilicks: 400, label: '4 000 монет + 400 диликов' },
+            { money: 8000, dilicks: 800, label: '8 000 монет + 800 диликов' },
+            { money: 15000, dilicks: 1500, label: '15 000 монет + 1 500 диликов' },
+            { money: 30000, dilicks: 3000, label: '30 000 монет + 3 000 диликов' }
         ];
         const dayInWeek = ((streakDay - 1) % this.STREAK_DAYS_PER_WEEK);
         const week = Math.floor((streakDay - 1) / this.STREAK_DAYS_PER_WEEK) + 1;
         const mult = Math.pow(this.STREAK_WEEK_MULT, week - 1);
         const b = base[dayInWeek];
         return {
-            money:   b.money   * mult,
+            money: b.money * mult,
             dilicks: b.dilicks * mult,
             label: b.label + ` (×${mult})`
         };
@@ -783,13 +800,13 @@ class ClickerGame {
             <div class="offline-modal-icon">💤</div>
             <div class="offline-modal-title">С возвращением!</div>
             <div class="offline-modal-text">Пока тебя не было, автокликер принёс</div>
-            <div class="offline-modal-amount">${earned.toLocaleString()} <img src="${this.MONEY_ICON}" class="offline-modal-coin" alt=""></div>
+            <div class="offline-modal-amount">${this.formatNumber(earned)} <img src="${this.MONEY_ICON}" class="offline-modal-coin" alt=""></div>
             <button class="offline-claim-btn liquid-glass" id="claimOfflineBtn">ЗАБРАТЬ</button>
         `;
         modal.classList.add('active');
         const btn = document.getElementById('claimOfflineBtn');
         if (btn) btn.addEventListener('click', () => {
-            this.showToast(`dilic+${earned.toLocaleString()} монет из оффлайна!`, 'success');
+            this.showToast(`dilic+${this.formatNumber(earned)} монет из оффлайна!`, 'success');
             this._offlinePending = 0;
             this.closeOfflineModal();
             this.updateUI();
@@ -817,7 +834,7 @@ class ClickerGame {
     // НЕ трогаются: дилики, клики, скины, ивенты, стрик/квесты, сам ранг престижа.
     doPrestige() {
         if (!this.canPrestige()) {
-            this.showToast(`❌ Для престижа нужно ${this.PRESTIGE_RESET_COST.toLocaleString()} монет`, 'error');
+            this.showToast(`❌ Для престижа нужно ${this.formatNumber(this.PRESTIGE_RESET_COST)} монет`, 'error');
             return;
         }
         this.userData.prestigeRank = (this.userData.prestigeRank || 0) + 1;
@@ -874,7 +891,7 @@ class ClickerGame {
             <div class="prestige-bonus">${rank > 0 ? `Постоянный бонус: <strong>+${bonus}%</strong> к монетам навсегда` : 'Ещё нет престижа'}</div>
             <div class="prestige-note">Сбросить деньги и улучшения, чтобы получить <strong>+${Math.round(this.PRESTIGE_BONUS * 100)}%</strong> к доходу навсегда. Дилики, скины и прогресс ивентов останутся.</div>
             <button class="prestige-do-btn liquid-glass ${ready ? '' : 'locked'}" id="doPrestigeBtn" ${ready ? '' : 'disabled'}>
-                ${ready ? `СОВЕРШИТЬ ЗА ${this.prestigeCostHtml()}` : `Нужно ${this.prestigeCostHtml()} (сейчас ${Math.floor(this.userData.money).toLocaleString()} <img src="${this.MONEY_ICON}" class="prestige-cost-coin" alt="">)`}
+                ${ready ? `СОВЕРШИТЬ ЗА ${this.prestigeCostHtml()}` : `Нужно ${this.prestigeCostHtml()} (сейчас ${this.formatNumber(Math.floor(this.userData.money))} <img src="${this.MONEY_ICON}" class="prestige-cost-coin" alt="">)`}
             </button>
         `;
         const btn = document.getElementById('doPrestigeBtn');
@@ -1057,7 +1074,7 @@ class ClickerGame {
         this._tiersRaceKey = null;       // лента перерисуется под новый уровень
         this._uiCache = {};              // сбрасываем кэш цифр интерфейса
     }
-    
+
     loadElements() {
         this.usernameDisplay = document.getElementById('usernameDisplay');
         this.moneySpan = document.getElementById('money');
@@ -1118,7 +1135,7 @@ class ClickerGame {
         const logoutBtn = document.getElementById('logoutBtn');
         if (logoutBtn) logoutBtn.addEventListener('click', () => this.logout());
     }
-    
+
     // Хэллоуин-оформление (декор + баннер) на всех разделах, а не только на главной.
     // На главной блоки уже есть в HTML — их не дублируем, остальным добавляем.
     // Старые бусты могли попасть в inventory (покупались до введения стока).
@@ -1133,8 +1150,8 @@ class ClickerGame {
         const decorHtml = '<span>🎃</span><span>👻</span><span>🦇</span><span>🍬</span><span>🕸️</span><span>💀</span>';
         const bannerHtml = '<span class="hb-emoji">🎃</span>' +
             '<div class="hb-body">' +
-                '<div class="hb-title">ХЭЛЛОУИН В DILIC CLICKER</div>' +
-                '<div class="hb-text">Собирай конфеты в ивенте и попадай в топ!</div>' +
+            '<div class="hb-title">ХЭЛЛОУИН В DILIC CLICKER</div>' +
+            '<div class="hb-text">Собирай конфеты в ивенте и попадай в топ!</div>' +
             '</div>' +
             '<span class="hb-emoji">👻</span>';
         const openEvent = () => { this.switchTab('events'); this.showHalloweenEvent(); };
@@ -1160,7 +1177,7 @@ class ClickerGame {
             }
         });
     }
-    
+
     setupEventListeners() {
         // Сброс кэша позиций эффектов: положение кликера меняется при скролле/повороте
         window.addEventListener('resize', () => this._invalidateRects(), { passive: true });
@@ -1299,7 +1316,7 @@ class ClickerGame {
             this.updateExchangePreview();
         }));
         if (this.exchangeConfirmBtn) this.exchangeConfirmBtn.addEventListener('click', () => this.confirmExchange());
-        
+
         const buyLevelBtn = document.getElementById('buyLevelBtn');
         if (buyLevelBtn) buyLevelBtn.addEventListener('click', (e) => { e.preventDefault(); this.openBuyLevelsModal(); });
         const buyLevelsCloseBtn = document.getElementById('buyLevelsCloseBtn');
@@ -1309,11 +1326,11 @@ class ClickerGame {
         document.querySelectorAll('.buy-level-card').forEach(card => {
             card.addEventListener('click', () => this.buySeasonLevels(parseInt(card.dataset.levels)));
         });
-        
+
         const claimAllBtn = document.getElementById('claimAllBtn');
         if (claimAllBtn) claimAllBtn.addEventListener('click', () => this.claimAllSeasonRewards());
     }
-    
+
     switchTab(tabId) {
         // Таба «Улучшения» больше нет — он стал категорией инвентаря
         if (tabId === 'upgrades') { this.switchTab('inventory'); this._applyInventoryFilter('upgrades'); return; }
@@ -1516,7 +1533,7 @@ class ClickerGame {
 
         this.renderSeasonTiers();
     }
-    
+
     hasClaimableSeasonRewards() {
         const level = this.userData.seasonLevel || 1;
         const premium = this.userData.premiumPass || false;
@@ -1533,76 +1550,76 @@ class ClickerGame {
 
     // Быстрый кэшированный формат чисел (toLocaleString в цикле клика — дорого).
     // Локаль не задаём жёстко — формат остаётся ровно таким, как был.
-     formatNumber(value) {
-         const num = Number(value) || 0;
-         if (num < 100000) return num.toLocaleString();
-         const suffixes = ['', 'K', 'M', 'B', 'QA', 'QI', 'S', 'O', 'N', 'D', 'U', 'Du'];
-         let tier = Math.floor(Math.log10(num) / 3);
-         if (tier >= suffixes.length) return num.toExponential(2);
-         let scaled = num / Math.pow(10, tier * 3);
-         // 999 999 не должно превращаться в «1000K» — поднимаемся на разряд выше
-         if (scaled >= 999.95 && tier + 1 < suffixes.length) {
-             tier += 1;
-             scaled = num / Math.pow(10, tier * 3);
-         }
-         return scaled.toFixed(1).replace(/\.0$/, '') + suffixes[tier];
-     }
-    
+    formatNumber(value) {
+        const num = Number(value) || 0;
+        if (num < 100000) return num.toLocaleString();
+        const suffixes = ['', 'K', 'M', 'B', 'QA', 'QI', 'S', 'O', 'N', 'D', 'U', 'Du'];
+        let tier = Math.floor(Math.log10(num) / 3);
+        if (tier >= suffixes.length) return num.toExponential(2);
+        let scaled = num / Math.pow(10, tier * 3);
+        // 999 999 не должно превращаться в «1000K» — поднимаемся на разряд выше
+        if (scaled >= 999.95 && tier + 1 < suffixes.length) {
+            tier += 1;
+            scaled = num / Math.pow(10, tier * 3);
+        }
+        return scaled.toFixed(1).replace(/\.0$/, '') + suffixes[tier];
+    }
+
     async claimAllSeasonRewards() {
         if (this._claimingAll) return;
         this._claimingAll = true;
         try {
-        const level = this.userData.seasonLevel || 1;
-        const premium = this.userData.premiumPass || false;
-        if (!this.userData.seasonClaimed) this.userData.seasonClaimed = { free: [], premium: [] };
-        if (!Array.isArray(this.userData.seasonClaimed.free)) this.userData.seasonClaimed.free = [];
-        if (!Array.isArray(this.userData.seasonClaimed.premium)) this.userData.seasonClaimed.premium = [];
-        if (!this.userData.inventory) this.userData.inventory = [];
-        
-        let claimedCount = 0;
-        let totalMoney = 0;
-        let totalDilicks = 0;
-        let newSkins = [];
-        
-        for (let lvl = 1; lvl <= level; lvl++) {
-            if (!this.userData.seasonClaimed.free.includes(lvl)) {
-                const r = this.getSeasonReward(lvl, false);
-                if (r.type === 'money') { this.userData.money += r.value; totalMoney += r.value; }
-                else if (r.type === 'dilicks') { this.userData.dilicks += r.value; totalDilicks += r.value; }
-                else if (r.type === 'skin') {
-                    if (!this.userData.inventory.includes(r.skinId)) { this.userData.inventory.push(r.skinId); newSkins.push(r.name); }
-                    else { this.userData.dilicks += 1000; totalDilicks += 1000; }
-                }
-                this.userData.seasonClaimed.free.push(lvl);
-                claimedCount++;
-            }
-            
-            if (premium && !this.userData.seasonClaimed.premium.includes(lvl)) {
-                const r = this.getSeasonReward(lvl, true);
-                if (r.type === 'money') { this.userData.money += r.value; totalMoney += r.value; }
-                else if (r.type === 'dilicks') { this.userData.dilicks += r.value; totalDilicks += r.value; }
-                else if (r.type === 'skin') {
-                    if (!this.userData.inventory.includes(r.skinId)) { this.userData.inventory.push(r.skinId); newSkins.push(r.name); }
-                    else { this.userData.dilicks += 1000; totalDilicks += 1000; }
-                }
-                this.userData.seasonClaimed.premium.push(lvl);
-                claimedCount++;
-            }
-        }
-        
-        if (claimedCount === 0) {
-            this.showToast('⚠️ Нечего собирать', 'warning');
-            return;
-        }
+            const level = this.userData.seasonLevel || 1;
+            const premium = this.userData.premiumPass || false;
+            if (!this.userData.seasonClaimed) this.userData.seasonClaimed = { free: [], premium: [] };
+            if (!Array.isArray(this.userData.seasonClaimed.free)) this.userData.seasonClaimed.free = [];
+            if (!Array.isArray(this.userData.seasonClaimed.premium)) this.userData.seasonClaimed.premium = [];
+            if (!this.userData.inventory) this.userData.inventory = [];
 
-        this.showClaimAllAnimation(claimedCount, totalMoney, totalDilicks, newSkins);
-        // Полная пересборка ленты — все галочки появляются сразу (как в стрике).
-        try { this.rebuildSeasonTiers(); } catch (e) { console.error('rebuildSeasonTiers:', e); }
-        try { this.updateUI(); } catch (e) { console.error('updateUI:', e); }
-        try { this.updateInventory(); } catch (e) { console.error('updateInventory:', e); }
-        try { this.updateShopStatus(); } catch (e) { console.error('updateShopStatus:', e); }
-        try { await this.saveGame(true); } catch (e) { console.error('saveGame:', e); }
-        try { this.checkAchievements(); } catch (e) { console.error('checkAchievements:', e); }
+            let claimedCount = 0;
+            let totalMoney = 0;
+            let totalDilicks = 0;
+            let newSkins = [];
+
+            for (let lvl = 1; lvl <= level; lvl++) {
+                if (!this.userData.seasonClaimed.free.includes(lvl)) {
+                    const r = this.getSeasonReward(lvl, false);
+                    if (r.type === 'money') { this.userData.money += r.value; totalMoney += r.value; }
+                    else if (r.type === 'dilicks') { this.userData.dilicks += r.value; totalDilicks += r.value; }
+                    else if (r.type === 'skin') {
+                        if (!this.userData.inventory.includes(r.skinId)) { this.userData.inventory.push(r.skinId); newSkins.push(r.name); }
+                        else { this.userData.dilicks += 1000; totalDilicks += 1000; }
+                    }
+                    this.userData.seasonClaimed.free.push(lvl);
+                    claimedCount++;
+                }
+
+                if (premium && !this.userData.seasonClaimed.premium.includes(lvl)) {
+                    const r = this.getSeasonReward(lvl, true);
+                    if (r.type === 'money') { this.userData.money += r.value; totalMoney += r.value; }
+                    else if (r.type === 'dilicks') { this.userData.dilicks += r.value; totalDilicks += r.value; }
+                    else if (r.type === 'skin') {
+                        if (!this.userData.inventory.includes(r.skinId)) { this.userData.inventory.push(r.skinId); newSkins.push(r.name); }
+                        else { this.userData.dilicks += 1000; totalDilicks += 1000; }
+                    }
+                    this.userData.seasonClaimed.premium.push(lvl);
+                    claimedCount++;
+                }
+            }
+
+            if (claimedCount === 0) {
+                this.showToast('⚠️ Нечего собирать', 'warning');
+                return;
+            }
+
+            this.showClaimAllAnimation(claimedCount, totalMoney, totalDilicks, newSkins);
+            // Полная пересборка ленты — все галочки появляются сразу (как в стрике).
+            try { this.rebuildSeasonTiers(); } catch (e) { console.error('rebuildSeasonTiers:', e); }
+            try { this.updateUI(); } catch (e) { console.error('updateUI:', e); }
+            try { this.updateInventory(); } catch (e) { console.error('updateInventory:', e); }
+            try { this.updateShopStatus(); } catch (e) { console.error('updateShopStatus:', e); }
+            try { await this.saveGame(true); } catch (e) { console.error('saveGame:', e); }
+            try { this.checkAchievements(); } catch (e) { console.error('checkAchievements:', e); }
         } catch (err) {
             console.error('❌ Ошибка claimAllSeasonRewards:', err);
             this.showToast('⚠️ Ошибка сбора: ' + err.message, 'warning');
@@ -1610,7 +1627,7 @@ class ClickerGame {
             this._claimingAll = false;
         }
     }
-    
+
     showClaimAllAnimation(count, money, dilicks, skins) {
         const overlay = document.createElement('div');
         overlay.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:radial-gradient(circle at center,rgba(255,215,0,0.2),rgba(0,0,0,0.9));backdrop-filter:blur(15px);-webkit-backdrop-filter:blur(15px);z-index:99999;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:20px;opacity:0;transition:opacity 0.4s ease;pointer-events:none;padding:20px;';
@@ -1624,8 +1641,8 @@ class ClickerGame {
         rewardsBox.style.cssText = 'display:flex;flex-direction:column;gap:12px;background:rgba(20,25,35,0.95);border:2px solid gold;border-radius:30px;padding:25px 35px;opacity:0;transform:scale(0.8);transition:all 0.6s cubic-bezier(0.68,-0.55,0.265,1.55) 0.5s;box-shadow:0 0 40px rgba(255,215,0,0.4);max-height:60vh;overflow-y:auto;';
         let rewardsHtml = '';
         // Эмодзи-мешочек и алмазик убраны: остаётся своя иконка валюты игры
-        if (money > 0) rewardsHtml += `<div style="display:flex;align-items:center;gap:10px;color:white;font-size:1.3rem;font-weight:700;">+${money.toLocaleString()} <img src="${this.MONEY_ICON}" style="width:24px;height:24px;border-radius:50%;"></div>`;
-        if (dilicks > 0) rewardsHtml += `<div style="display:flex;align-items:center;gap:10px;color:white;font-size:1.3rem;font-weight:700;">+${dilicks.toLocaleString()} <img src="${this.DILICKS_ICON}" onerror="this.onerror=null;this.src='${this.DILICKS_ICON_REMOTE}';" style="width:24px;height:24px;border-radius:50%;"></div>`;
+        if (money > 0) rewardsHtml += `<div style="display:flex;align-items:center;gap:10px;color:white;font-size:1.3rem;font-weight:700;">+${this.formatNumber(money)} <img src="${this.MONEY_ICON}" style="width:24px;height:24px;border-radius:50%;"></div>`;
+        if (dilicks > 0) rewardsHtml += `<div style="display:flex;align-items:center;gap:10px;color:white;font-size:1.3rem;font-weight:700;">+${this.formatNumber(dilicks)} <img src="${this.DILICKS_ICON}" onerror="this.onerror=null;this.src='${this.DILICKS_ICON_REMOTE}';" style="width:24px;height:24px;border-radius:50%;"></div>`;
         if (skins.length > 0) {
             rewardsHtml += `<div style="color:gold;font-size:1rem;font-weight:700;margin-top:5px;">★ Новые скины:</div>`;
             skins.forEach(s => { rewardsHtml += `<div style="color:white;font-size:0.95rem;font-weight:600;">• ${s}</div>`; });
@@ -1638,17 +1655,17 @@ class ClickerGame {
         for (let i = 0; i < 50; i++) {
             const p = document.createElement('div');
             const s = Math.random() * 8 + 3;
-            p.style.cssText = `position:absolute;width:${s}px;height:${s}px;background:radial-gradient(circle,gold,transparent);border-radius:50%;top:50%;left:50%;box-shadow:0 0 12px gold;pointer-events:none;transition:all ${1.5+Math.random()*1.5}s cubic-bezier(0.68,-0.55,0.265,1.55);opacity:1;`;
+            p.style.cssText = `position:absolute;width:${s}px;height:${s}px;background:radial-gradient(circle,gold,transparent);border-radius:50%;top:50%;left:50%;box-shadow:0 0 12px gold;pointer-events:none;transition:all ${1.5 + Math.random() * 1.5}s cubic-bezier(0.68,-0.55,0.265,1.55);opacity:1;`;
             overlay.appendChild(p);
             const a = (Math.PI * 2 * i) / 50 + Math.random() * 0.5;
             const d = 150 + Math.random() * 400;
-            setTimeout(() => { p.style.transform = `translate(${Math.cos(a)*d}px, ${Math.sin(a)*d}px) scale(0)`; p.style.opacity = '0'; }, 100);
+            setTimeout(() => { p.style.transform = `translate(${Math.cos(a) * d}px, ${Math.sin(a) * d}px) scale(0)`; p.style.opacity = '0'; }, 100);
         }
         requestAnimationFrame(() => {
             overlay.style.opacity = '1';
             setTimeout(() => { title.style.opacity = '1'; title.style.transform = 'translateY(0) scale(1)'; }, 200);
             setTimeout(() => { countText.style.opacity = '1'; }, 500);
-            setTimeout(() => { rewardsBox.style.opacity = '1'; rewardsBox.style.transform = 'scale(1)'; if (navigator.vibrate) navigator.vibrate([50,50,100]); }, 800);
+            setTimeout(() => { rewardsBox.style.opacity = '1'; rewardsBox.style.transform = 'scale(1)'; if (navigator.vibrate) navigator.vibrate([50, 50, 100]); }, 800);
         });
         setTimeout(() => { overlay.style.opacity = '0'; setTimeout(() => overlay.remove(), 500); }, 4500);
     }
@@ -1977,8 +1994,8 @@ class ClickerGame {
         try {
             const reward = this.getSeasonReward(level, isPremium);
             let toastMsg = '';
-            if (reward.type === 'money') { this.userData.money += reward.value; toastMsg = `+${reward.value.toLocaleString()} ${this.getMoneyIcon()}`; }
-            else if (reward.type === 'dilicks') { this.userData.dilicks += reward.value; toastMsg = `+${reward.value.toLocaleString()} ${this.getDilicksIcon()}`; }
+            if (reward.type === 'money') { this.userData.money += reward.value; toastMsg = `+${this.formatNumber(reward.value)} ${this.getMoneyIcon()}`; }
+            else if (reward.type === 'dilicks') { this.userData.dilicks += reward.value; toastMsg = `+${this.formatNumber(reward.value)} ${this.getDilicksIcon()}`; }
             else if (reward.type === 'skin') {
                 if (!this.userData.inventory) this.userData.inventory = [];
                 if (!this.userData.inventory.includes(reward.skinId)) { this.userData.inventory.push(reward.skinId); toastMsg = `Скин "${reward.name}" ★`; }
@@ -2002,7 +2019,7 @@ class ClickerGame {
         if (this.userData.premiumPass) return;
         const PREMIUM_COST = 15000;
         if (this.userData.dilicks < PREMIUM_COST) {
-            this.showToast(`❌ Недостаточно диликов! Нужно: ${PREMIUM_COST.toLocaleString()} ${this.getDilicksIcon()}`, 'error');
+            this.showToast(`❌ Недостаточно диликов! Нужно: ${this.formatNumber(PREMIUM_COST)} ${this.getDilicksIcon()}`, 'error');
             return;
         }
         this.userData.dilicks -= PREMIUM_COST;
@@ -2017,7 +2034,7 @@ class ClickerGame {
         this.showPremiumActivationAnimation(oldLevel, newLevel);
         this.showToast(`👑 ПРЕМИУМ АКТИВЕН! +${bonusLevels} уровней сразу!`, 'success');
     }
-    
+
     showPremiumActivationAnimation(oldLevel, newLevel) {
         const overlay = document.createElement('div');
         overlay.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:radial-gradient(circle at center,rgba(255,215,0,0.15),rgba(0,0,0,0.9));backdrop-filter:blur(15px);-webkit-backdrop-filter:blur(15px);z-index:99999;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:25px;opacity:0;transition:opacity 0.5s ease;pointer-events:none;';
@@ -2053,33 +2070,33 @@ class ClickerGame {
         });
         setTimeout(() => { overlay.style.opacity = '0'; setTimeout(() => overlay.remove(), 500); }, 3500);
     }
-    
+
     getLevelsPrice(count) {
         if (count === 1) return 5000;
         if (count === 10) return 45000;
         if (count === 50) return 200000;
         return count * 5000;
     }
-    
+
     openBuyLevelsModal() {
         const modal = document.getElementById('buyLevelsModal');
         if (!modal) return;
         const balanceEl = document.getElementById('buyLevelsBalance');
-        if (balanceEl) balanceEl.textContent = (this.userData.dilicks || 0).toLocaleString();
+        if (balanceEl) balanceEl.textContent = this.formatNumber(this.userData.dilicks || 0);
         modal.classList.add('active');
     }
-    
+
     closeBuyLevelsModal() {
         const modal = document.getElementById('buyLevelsModal');
         if (modal) modal.classList.remove('active');
     }
-    
+
     async buySeasonLevels(count) {
         const currentLevel = this.userData.seasonLevel || 1;
         if (currentLevel >= this.MAX_SEASON_LEVEL) { this.showToast('🏆 Максимум!', 'warning'); this.closeBuyLevelsModal(); return; }
         const actualLevels = Math.min(count, this.MAX_SEASON_LEVEL - currentLevel);
         const cost = this.getLevelsPrice(count);
-        if (this.userData.dilicks < cost) { this.showToast(`❌ Нужно: ${cost.toLocaleString()} ${this.getDilicksIcon()}`, 'error'); return; }
+        if (this.userData.dilicks < cost) { this.showToast(`❌ Нужно: ${this.formatNumber(cost)} ${this.getDilicksIcon()}`, 'error'); return; }
         this.userData.dilicks -= cost;
         this.userData.seasonLevel = currentLevel + actualLevels;
         this.userData.seasonExp = 0;
@@ -2091,7 +2108,7 @@ class ClickerGame {
         if (navigator.vibrate) navigator.vibrate([50, 30, 50, 30, 100]);
         this.closeBuyLevelsModal();
     }
-    
+
     showLevelsBoughtAnimation(levelsCount, newLevel) {
         const overlay = document.createElement('div');
         overlay.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:radial-gradient(circle at center,rgba(76,175,80,0.2),rgba(0,0,0,0.85));backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);z-index:99999;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:20px;opacity:0;transition:opacity 0.4s ease;pointer-events:none;';
@@ -2122,7 +2139,7 @@ class ClickerGame {
         });
         setTimeout(() => { overlay.style.opacity = '0'; setTimeout(() => overlay.remove(), 500); }, 2200);
     }
-    
+
     initSeasonScroll() {
         const scrollContainer = document.getElementById('seasonTrackScroll');
         const leftBtn = document.getElementById('seasonScrollLeft');
@@ -2173,34 +2190,34 @@ class ClickerGame {
             this.exchangeInputLabel.textContent = 'Сколько золота отдаёшь:';
             this.exchangeDirection.innerHTML = `<img src="${this.MONEY_ICON}" class="exchange-currency-icon"><span class="exchange-arrow">→</span><img src="${this.DILICKS_ICON}" class="exchange-currency-icon">`;
             this.exchangeInput.placeholder = 'Золото';
-            this.exchangeBalanceFrom.innerHTML = `${this.userData.money.toLocaleString()} <img src="${this.MONEY_ICON}" style="width:18px;height:18px;border-radius:50%;vertical-align:middle;margin-left:4px;">`;
+            this.exchangeBalanceFrom.innerHTML = `${this.formatNumber(this.userData.money)} <img src="${this.MONEY_ICON}" style="width:18px;height:18px;border-radius:50%;vertical-align:middle;margin-left:4px;">`;
         } else {
             this.exchangeTitle.innerHTML = `<img src="${this.DILICKS_ICON}" style="width:32px;height:32px;border-radius:50%;vertical-align:middle;"><span style="color:gold;margin:0 8px;">→</span><img src="${this.MONEY_ICON}" style="width:32px;height:32px;border-radius:50%;vertical-align:middle;">`;
             this.exchangeRate.innerHTML = `<span style="color:gold;font-weight:700;">1</span> <img src="${this.DILICKS_ICON}" style="width:22px;height:22px;border-radius:50%;vertical-align:middle;margin:0 4px;"> <span style="color:gold;font-weight:700;">=</span> <span style="color:gold;font-weight:700;">500</span> <img src="${this.MONEY_ICON}" style="width:22px;height:22px;border-radius:50%;vertical-align:middle;margin:0 4px;">`;
             this.exchangeInputLabel.textContent = 'Сколько диликов отдаёшь:';
             this.exchangeDirection.innerHTML = `<img src="${this.DILICKS_ICON}" class="exchange-currency-icon"><span class="exchange-arrow">→</span><img src="${this.MONEY_ICON}" class="exchange-currency-icon">`;
             this.exchangeInput.placeholder = 'Дилики';
-            this.exchangeBalanceFrom.innerHTML = `${this.userData.dilicks.toLocaleString()} <img src="${this.DILICKS_ICON}" style="width:18px;height:18px;border-radius:50%;vertical-align:middle;margin-left:4px;">`;
+            this.exchangeBalanceFrom.innerHTML = `${this.formatNumber(this.userData.dilicks)} <img src="${this.DILICKS_ICON}" style="width:18px;height:18px;border-radius:50%;vertical-align:middle;margin-left:4px;">`;
         }
         this.exchangeInput.value = '';
         this.updateExchangePreview();
         this.exchangeModal.classList.add('active');
     }
-    
+
     closeExchange() {
         this.exchangeModal.classList.remove('active');
         this.exchangeInput.value = '';
         this.exchangeResultValue.innerHTML = '0';
     }
-    
+
     updateExchangePreview() {
         const amount = parseFloat(this.exchangeInput.value) || 0;
         let result = 0, icon = '';
         if (this.exchangeFrom === 'money') { result = amount / 500; icon = `<img src="${this.DILICKS_ICON}" class="exchange-result-icon">`; }
         else { result = amount * 500; icon = `<img src="${this.MONEY_ICON}" class="exchange-result-icon">`; }
         let formatted;
-        if (this.exchangeFrom === 'money') formatted = result === Math.floor(result) ? result.toLocaleString() : result.toLocaleString('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
-        else formatted = Math.floor(result).toLocaleString();
+        if (this.exchangeFrom === 'money') formatted = result === Math.floor(result) ? this.formatNumber(result) : this.formatNumber(result);
+        else formatted = this.formatNumber(Math.floor(result));
         this.exchangeResultValue.innerHTML = `${formatted} ${icon}`;
         if (this.exchangeFrom === 'money') {
             if (amount > this.userData.money) { this.exchangeConfirmBtn.disabled = true; this.exchangeConfirmBtn.textContent = '❌ НЕДОСТАТОЧНО ЗОЛОТА'; }
@@ -2212,7 +2229,7 @@ class ClickerGame {
             else { this.exchangeConfirmBtn.disabled = false; this.exchangeConfirmBtn.textContent = 'ОБМЕНЯТЬ'; }
         }
     }
-    
+
     async confirmExchange() {
         const amount = parseFloat(this.exchangeInput.value) || 0;
         if (amount <= 0) { this.showToast('❌ Введи корректную сумму', 'error'); return; }
@@ -2221,28 +2238,28 @@ class ClickerGame {
             const dilicksToGive = amount / 500;
             this.userData.money -= amount;
             this.userData.dilicks += dilicksToGive;
-            this.showToast(`✔ Обменяно ${amount.toLocaleString()} ${this.getMoneyIcon()} на ${dilicksToGive.toLocaleString()} ${this.getDilicksIcon()}`, 'success');
+            this.showToast(`✔ Обменяно ${this.formatNumber(amount)} ${this.getMoneyIcon()} на ${this.formatNumber(dilicksToGive)} ${this.getDilicksIcon()}`, 'success');
         } else {
             if (amount > this.userData.dilicks) { this.showToast('❌ Недостаточно диликов!', 'error'); return; }
             const moneyToGive = Math.floor(amount * 500);
             this.userData.dilicks -= amount;
             this.userData.money += moneyToGive;
-            this.showToast(`✔ Обменяно ${amount.toLocaleString()} ${this.getDilicksIcon()} на ${moneyToGive.toLocaleString()} ${this.getMoneyIcon()}`, 'success');
+            this.showToast(`✔ Обменяно ${this.formatNumber(amount)} ${this.getDilicksIcon()} на ${this.formatNumber(moneyToGive)} ${this.getMoneyIcon()}`, 'success');
         }
         this.updateUI();
         await this.saveGame();
         this.checkAchievements();
         if (this.exchangeModal.classList.contains('active')) {
             if (this.exchangeFrom === 'money') {
-                this.exchangeBalanceFrom.innerHTML = `${this.userData.money.toLocaleString()} <img src="${this.MONEY_ICON}" style="width:18px;height:18px;border-radius:50%;vertical-align:middle;margin-left:4px;">`;
+                this.exchangeBalanceFrom.innerHTML = `${this.formatNumber(this.userData.money)} <img src="${this.MONEY_ICON}" style="width:18px;height:18px;border-radius:50%;vertical-align:middle;margin-left:4px;">`;
             } else {
-                this.exchangeBalanceFrom.innerHTML = `${this.userData.dilicks.toLocaleString()} <img src="${this.DILICKS_ICON}" style="width:18px;height:18px;border-radius:50%;vertical-align:middle;margin-left:4px;">`;
+                this.exchangeBalanceFrom.innerHTML = `${this.formatNumber(this.userData.dilicks)} <img src="${this.DILICKS_ICON}" style="width:18px;height:18px;border-radius:50%;vertical-align:middle;margin-left:4px;">`;
             }
             this.exchangeInput.value = '';
             this.updateExchangePreview();
         }
     }
-    
+
     // ===== ИВЕНТЫ =====
     showEventsList() {
         const eventsList = document.getElementById('eventsList');
@@ -2253,7 +2270,7 @@ class ClickerGame {
         if (wheelContent) wheelContent.style.display = 'none';
         if (this.wheel) this.wheel.stopSkipTicker();
     }
-    
+
     // Хэллоуин-ивент: только копилка и таблица лидеров.
     showHalloweenEvent() {
         const eventsList = document.getElementById('eventsList');
@@ -2267,7 +2284,7 @@ class ClickerGame {
         this.renderHalloweenRewards();
         this.updateHalloweenTop();
     }
-    
+
     showWheelEvent() {
         const eventsList = document.getElementById('eventsList');
         const halloweenContent = document.getElementById('halloweenContent');
@@ -2283,15 +2300,15 @@ class ClickerGame {
         this.wheel.updateSkipBtn();
         this.wheel.startSkipTicker();
     }
-    
+
     initEventsPage() {
         const eventsUsername = document.getElementById('eventsUsername');
         const eventsDilicks = document.getElementById('eventsDilicks');
         const eventsMoney = document.getElementById('eventsMoney');
         const eventsLogoutBtn = document.getElementById('eventsLogoutBtn');
         if (eventsUsername && this.userData) eventsUsername.textContent = this.userData.settings?.displayName || this.userData.username;
-        if (eventsDilicks && this.userData) eventsDilicks.textContent = this.userData.dilicks?.toLocaleString() || 0;
-        if (eventsMoney && this.userData) eventsMoney.textContent = this.userData.money?.toLocaleString() || 0;
+        if (eventsDilicks && this.userData) eventsDilicks.textContent = this.formatNumber(this.userData.dilicks || 0);
+        if (eventsMoney && this.userData) eventsMoney.textContent = this.formatNumber(this.userData.money || 0);
         if (eventsLogoutBtn) eventsLogoutBtn.addEventListener('click', () => this.logout());
         const userId = localStorage.getItem('userId');
         if (userId) {
@@ -2299,8 +2316,8 @@ class ClickerGame {
                 const userData = snapshot.val();
                 if (userData && eventsUsername) {
                     eventsUsername.textContent = userData.settings?.displayName || userData.username;
-                    if (eventsDilicks) eventsDilicks.textContent = userData.dilicks?.toLocaleString() || 0;
-                    if (eventsMoney) eventsMoney.textContent = userData.money?.toLocaleString() || 0;
+                    if (eventsDilicks) eventsDilicks.textContent = this.formatNumber(userData.dilicks || 0);
+                    if (eventsMoney) eventsMoney.textContent = this.formatNumber(userData.money || 0);
                 }
             });
         }
@@ -2314,7 +2331,7 @@ class ClickerGame {
         if (backToEvents) backToEvents.addEventListener('click', () => this.showEventsList());
         if (backFromWheel) backFromWheel.addEventListener('click', () => this.showEventsList());
     }
-    
+
     updateEventsTimers() {
         const eventsRef = firebase.database().ref('events');
         const formatTimeRemaining = (endTime) => {
@@ -2372,19 +2389,19 @@ class ClickerGame {
             }
         });
     }
-    
+
     // ===== Квесты и задания =====
     // Раскрытые заглушки: 3 случайных задания из пула, сброс раз в сутки.
     // Ежедневные квесты удалены — методы-заглушки для совместимости
-    checkAndResetQuests() {}
+    checkAndResetQuests() { }
 
-    updateQuestProgress(type, amount = 1) {}
+    updateQuestProgress(type, amount = 1) { }
 
-    renderQuestsCard() {}
+    renderQuestsCard() { }
 
     _timeUntilMidnight() { return ''; }
 
-    startQuestRefreshTimer() {}
+    startQuestRefreshTimer() { }
 
     // Скорость автокликера (монет/сек) для оффлайн-дохода
     getAutoClickerRate() {
@@ -2394,10 +2411,10 @@ class ClickerGame {
         const rechargeBonus = (this.userData.rechargeBonus || 0) * 0.1;
         return this.userData.autoClickerLevel * this.userData.clickPower * skinMul * (1 + rechargeBonus);
     }
-    
+
     getDilicksIcon() { return `<img src="${this.DILICKS_ICON}" onerror="this.onerror=null;this.src='${this.DILICKS_ICON_REMOTE}';" style="width: 16px; height: 16px; border-radius: 50%; vertical-align: middle;">`; }
     getMoneyIcon() { return `<img src="${this.MONEY_ICON}" onerror="this.onerror=null;this.src='${this.MONEY_ICON_REMOTE}';" style="width: 16px; height: 16px; border-radius: 50%; vertical-align: middle;">`; }
-    
+
     initHalloweenEvent() {
         const eventsRef = firebase.database().ref('events/halloween');
         eventsRef.on('value', (snapshot) => {
@@ -2413,7 +2430,7 @@ class ClickerGame {
             if (el && el.style.display === 'block') this.updateHalloweenTop();
         }, 10000);
     }
-    
+
     // ===== МЕМ-КОИН DMC =====
     // Курс двигают сами сделки: покупки поднимают цену, продажи опускают.
     // Админ задаёт только стартовую/новую цену целым числом и может закрыть
@@ -3079,8 +3096,8 @@ class ClickerGame {
         const dilicksEl = document.getElementById('halloweenDilicks');
         const contributionEl = document.getElementById('userContribution');
         if (usernameEl && this.userData) usernameEl.textContent = this.userData.settings?.displayName || this.userData.username;
-        if (dilicksEl && this.userData) dilicksEl.textContent = this.userData.dilicks?.toLocaleString() || 0;
-        if (contributionEl && this.userData) contributionEl.textContent = (this.userData.halloweenContribution || 0).toLocaleString();
+        if (dilicksEl && this.userData) dilicksEl.textContent = this.formatNumber(this.userData.dilicks || 0);
+        if (contributionEl && this.userData) contributionEl.textContent = this.formatNumber(this.userData.halloweenContribution || 0);
         firebase.database().ref('events/halloween').once('value', (snapshot) => {
             this.renderHalloweenPool(snapshot.val() || {});
         });
@@ -3111,8 +3128,8 @@ class ClickerGame {
             }
             const totalPool = Number(data.totalPool) || 0;
             const goal = Number(data.goal) || this.halloweenGoal || 1000000;
-            if (totalPoolSpan) totalPoolSpan.textContent = totalPool.toLocaleString();
-            if (poolGoalSpan) poolGoalSpan.textContent = goal.toLocaleString();
+            if (totalPoolSpan) totalPoolSpan.textContent = this.formatNumber(totalPool);
+            if (poolGoalSpan) poolGoalSpan.textContent = this.formatNumber(goal);
             if (poolProgressFill) poolProgressFill.style.width = Math.min(100, (totalPool / goal) * 100) + '%';
         } else {
             if (eventTimer) eventTimer.textContent = 'Не активен';
@@ -3120,7 +3137,7 @@ class ClickerGame {
             if (poolProgressFill) poolProgressFill.style.width = '0%';
         }
     }
-    
+
     async updateHalloweenTop() {
         const topList = document.getElementById('topList');
         if (!topList) return;
@@ -3182,7 +3199,7 @@ class ClickerGame {
                 if (index === 0) medal = '🥇';
                 else if (index === 1) medal = '🥈';
                 else if (index === 2) medal = '🥉';
-                item.innerHTML = `<div class="top-rank">${medal || (index + 1)}</div><div class="top-name">${player.name} ${player.id === localStorage.getItem('userId') ? '👑' : ''}</div><div class="top-value">${player.contribution.toLocaleString()} 🍬</div>`;
+                item.innerHTML = `<div class="top-rank">${medal || (index + 1)}</div><div class="top-name">${player.name} ${player.id === localStorage.getItem('userId') ? '👑' : ''}</div><div class="top-value">${this.formatNumber(player.contribution)} 🍬</div>`;
                 topList.appendChild(item);
             });
         } catch (error) {
@@ -3192,7 +3209,7 @@ class ClickerGame {
             this._halloweenTopBusy = false;
         }
     }
-    
+
     // Конфеты за клик. Раньше на КАЖДЫЙ КЛИК выполнялись чтение всей ветки ивента
     // из базы + запись + сохранение профиля. Теперь вклад копится локально, а в
     // базу уходит раз в 5 секунд через транзакцию (атомарный инкремент — без гонок).
@@ -3245,7 +3262,7 @@ class ClickerGame {
             item.className = `hw-reward${isClaimed ? ' claimed' : ''}${canClaim ? ' ready' : ''}`;
             item.innerHTML = `
                 <div class="hw-reward-top">
-                    <span class="hw-reward-candy">🍬 ${reward.at.toLocaleString()}</span>
+                    <span class="hw-reward-candy">🍬 ${this.formatNumber(reward.at)}</span>
                     <span class="hw-reward-label">${reward.label}</span>
                 </div>
                 <div class="progress-bar hw-reward-bar"><div class="progress-fill" style="width: ${percent}%"></div></div>
@@ -3253,7 +3270,7 @@ class ClickerGame {
                     ? '<div class="hw-reward-status done">✔ ПОЛУЧЕНО</div>'
                     : canClaim
                         ? '<button class="glass-btn hw-reward-btn liquid-glass">ЗАБРАТЬ</button>'
-                        : `<div class="hw-reward-status">${candies.toLocaleString()} / ${reward.at.toLocaleString()}</div>`}
+                        : `<div class="hw-reward-status">${this.formatNumber(candies)} / ${this.formatNumber(reward.at)}</div>`}
             `;
             const btn = item.querySelector('.hw-reward-btn');
             if (btn) btn.addEventListener('click', () => this.claimHalloweenReward(reward.at));
@@ -3275,7 +3292,7 @@ class ClickerGame {
             item.className = 'hw-top-reward' + (info ? ' paid' : '');
             item.innerHTML = `
                 <div class="hw-top-reward-place">${reward.medal} ${reward.title}</div>
-                <div class="hw-top-reward-value">${reward.money.toLocaleString()} монет + ${reward.dilicks.toLocaleString()} диликов</div>
+                <div class="hw-top-reward-value">${this.formatNumber(reward.money)} монет + ${this.formatNumber(reward.dilicks)} диликов</div>
                 <div class="hw-top-reward-status">${info ? `✔ Выдано: ${info.name || info.id}` : '⏳ По итогам ивента'}</div>
             `;
             list.appendChild(item);
@@ -3295,10 +3312,10 @@ class ClickerGame {
         let message = '';
         if (reward.type === 'money') {
             this.userData.money += reward.value;
-            message = `+${reward.value.toLocaleString()} ${this.getMoneyIcon()}`;
+            message = `+${this.formatNumber(reward.value)} ${this.getMoneyIcon()}`;
         } else if (reward.type === 'dilicks') {
             this.userData.dilicks += reward.value;
-            message = `+${reward.value.toLocaleString()} ${this.getDilicksIcon()}`;
+            message = `+${this.formatNumber(reward.value)} ${this.getDilicksIcon()}`;
         } else if (reward.type === 'skin') {
             if (!this.userData.inventory) this.userData.inventory = [];
             if (this.userData.inventory.indexOf(reward.skinId) === -1) {
@@ -3310,7 +3327,7 @@ class ClickerGame {
             }
             if (reward.extraDilicks) {
                 this.userData.dilicks += reward.extraDilicks;
-                message += `, +${reward.extraDilicks.toLocaleString()} ${this.getDilicksIcon()}`;
+                message += `, +${this.formatNumber(reward.extraDilicks)} ${this.getDilicksIcon()}`;
             }
         }
 
@@ -3321,7 +3338,7 @@ class ClickerGame {
         this.renderHalloweenRewards();
         await this.saveGame(true);
         this.checkAchievements();
-        this.showToast(`🎁 Награда за ${at.toLocaleString()} конфет: ${message}`, 'success');
+        this.showToast(`🎁 Награда за ${this.formatNumber(at)} конфет: ${message}`, 'success');
     }
 
     // ===== КОНФЕТНЫЙ БОНУС НА ГЛАВНОЙ (раз в 4 часа) =====
@@ -3392,7 +3409,7 @@ class ClickerGame {
             this._eventAccum = (this._eventAccum || 0) + pending;
         }
     }
-    
+
     handleClick(e) {
         if (!this.isLoaded && this.userData) this.isLoaded = true;
         const skinMultipliers = this.getSkinMultipliers();
@@ -3434,7 +3451,7 @@ class ClickerGame {
         this.updateQuestProgress('dilicksEarned', dilicksEarned);
         this.updateQuestProgress('moneyEarned', moneyEarned);
     }
-    
+
     // Кэш положения контейнера эффектов: getBoundingClientRect() на каждый клик
     // заставлял браузер синхронно пересчитывать layout. Сбрасываем кэш при скролле,
     // повороте экрана и смене вкладки.
@@ -3463,7 +3480,7 @@ class ClickerGame {
         this.clickEffects.appendChild(effect);
         setTimeout(() => { if (effect.parentNode) effect.remove(); }, 600);
     }
-    
+
     async buyItem(item, price) {
         if (item === 'wheel_dragon_skin') { this.showToast('❌ Этот скин можно получить только в колесе фортуны!', 'error'); return; }
         if (item.startsWith('uragan_')) { this.showToast('❌ Этот скин можно получить только в ивенте!', 'error'); return; }
@@ -3510,7 +3527,7 @@ class ClickerGame {
         this.checkAchievements();
         this.showToast(`✔ Куплен скин: ${this.skinsData[item].name}`, 'success');
     }
-    
+
     renderUpgrades() {
         if (!this.upgradesGrid) return;
         const upgrades = [
@@ -3529,7 +3546,7 @@ class ClickerGame {
             const card = document.createElement('div');
             card.className = 'glass-card upgrade-item liquid-glass';
             card.dataset.upgrade = upgrade.id;
-            card.innerHTML = `<h3>${upgrade.name}</h3><p class="upgrade-description">${upgrade.description}</p><p>Уровень: <span class="upgrade-level">${currentLevel}</span> / ${upgrade.maxLevel}</p><p>Эффект: <span class="upgrade-effect">${upgrade.effect()}</span></p><p class="upgrade-price">${this.getDilicksIcon()} <span class="price-value">${price.toLocaleString()}</span></p>${!isMaxLevel ? '<button class="glass-btn upgrade-btn liquid-glass">Улучшить</button>' : '<button class="glass-btn upgrade-btn liquid-glass disabled" disabled>МАКСИМУМ</button>'}`;
+            card.innerHTML = `<h3>${upgrade.name}</h3><p class="upgrade-description">${upgrade.description}</p><p>Уровень: <span class="upgrade-level">${currentLevel}</span> / ${upgrade.maxLevel}</p><p>Эффект: <span class="upgrade-effect">${upgrade.effect()}</span></p><p class="upgrade-price">${this.getDilicksIcon()} <span class="price-value">${this.formatNumber(price)}</span></p>${!isMaxLevel ? '<button class="glass-btn upgrade-btn liquid-glass">Улучшить</button>' : '<button class="glass-btn upgrade-btn liquid-glass disabled" disabled>МАКСИМУМ</button>'}`;
             if (!isMaxLevel) {
                 const btn = card.querySelector('.upgrade-btn');
                 btn.addEventListener('click', () => this.buyUpgrade(upgrade.id, price));
@@ -3537,10 +3554,10 @@ class ClickerGame {
             this.upgradesGrid.appendChild(card);
         }
     }
-    
+
     async buyUpgrade(upgradeType, price) {
         let success = false;
-        switch(upgradeType) {
+        switch (upgradeType) {
             case 'clickPower': if (this.userData.dilicks >= price) { this.userData.dilicks -= price; this.userData.clickPower++; success = true; } break;
             case 'autoClicker': if (this.userData.dilicks >= price) { this.userData.dilicks -= price; this.userData.autoClickerLevel++; this.restartAutoClicker(); success = true; } break;
             case 'critChance': if (this.userData.dilicks >= price) { this.userData.dilicks -= price; this.userData.critChance += 5; success = true; } break;
@@ -3548,7 +3565,7 @@ class ClickerGame {
             case 'clickerMastery': if (this.userData.dilicks >= price) { this.userData.dilicks -= price; this.userData.clickerMastery = (this.userData.clickerMastery || 0) + 1; success = true; } break;
             case 'eventBooster': if (this.userData.dilicks >= price) { this.userData.dilicks -= price; this.userData.eventBooster = (this.userData.eventBooster || 0) + 1; success = true; } break;
         }
-        if (!success) { this.showToast(`❌ Недостаточно диликов! Нужно: ${price.toLocaleString()} ${this.getDilicksIcon()}`, 'error'); return; }
+        if (!success) { this.showToast(`❌ Недостаточно диликов! Нужно: ${this.formatNumber(price)} ${this.getDilicksIcon()}`, 'error'); return; }
         this.showToast(`✔ Улучшение прокачано!`, 'success');
         this.renderUpgrades();
         this.updateUI();
@@ -3556,7 +3573,7 @@ class ClickerGame {
         this.checkAchievements();
         this.updateQuestProgress('upgrades');
     }
-    
+
     updateShopStatus() {
         document.querySelectorAll('.shop-item').forEach(item => {
             const itemId = item.dataset.skin || item.dataset.item;
@@ -3603,10 +3620,10 @@ class ClickerGame {
         if (!grid || !this.userData) return;
         const stock = this.userData.boostStock || {};
         const boostData = {
-            boost_money:  { name: 'Буст x2 на 1 час',  desc: 'Удваивает монеты на 1 час',  icon: 'https://avatars.mds.yandex.net/i?id=d2747e92b4fb93d8cee0b3582cb46ea6_l-5332707-images-thumbs&n=13', type: 'money_boost', duration: 3600000 },
+            boost_money: { name: 'Буст x2 на 1 час', desc: 'Удваивает монеты на 1 час', icon: 'https://avatars.mds.yandex.net/i?id=d2747e92b4fb93d8cee0b3582cb46ea6_l-5332707-images-thumbs&n=13', type: 'money_boost', duration: 3600000 },
             boost_money2: { name: 'Буст x2 на 3 часа', desc: 'Удваивает монеты на 3 часа', icon: 'https://avatars.mds.yandex.net/i?id=d2747e92b4fb93d8cee0b3582cb46ea6_l-5332707-images-thumbs&n=13', type: 'money_boost', duration: 10800000 },
             boost_money3: { name: 'Буст x2 на 12 часов', desc: 'Удваивает монеты на 12 часов', icon: 'https://avatars.mds.yandex.net/i?id=d2747e92b4fb93d8cee0b3582cb46ea6_l-5332707-images-thumbs&n=13', type: 'money_boost', duration: 43200000 },
-            boost_click:  { name: 'Буст клика +5',  desc: 'Вечно +5 к силе клика', icon: 'https://cdn-icons-png.flaticon.com/512/4366/4366891.png', type: 'click_boost', bonus: 5 },
+            boost_click: { name: 'Буст клика +5', desc: 'Вечно +5 к силе клика', icon: 'https://cdn-icons-png.flaticon.com/512/4366/4366891.png', type: 'click_boost', bonus: 5 },
             boost_click2: { name: 'Буст клика +15', desc: 'Вечно +15 к силе клика', icon: 'https://cdn-icons-png.flaticon.com/512/4366/4366891.png', type: 'click_boost', bonus: 15 },
             boost_click3: { name: 'Буст клика +50', desc: 'Вечно +50 к силе клика', icon: 'https://cdn-icons-png.flaticon.com/512/4366/4366891.png', type: 'click_boost', bonus: 50 }
         };
@@ -3634,10 +3651,10 @@ class ClickerGame {
         if (this.userData.boostStock[boostId] <= 0) { this.showToast('❌ Бусты закончились', 'error'); return; }
         this.userData.boostStock[boostId]--;
         const boostData = {
-            boost_money:  { type: 'money_boost', duration: 3600000 },
+            boost_money: { type: 'money_boost', duration: 3600000 },
             boost_money2: { type: 'money_boost', duration: 10800000 },
             boost_money3: { type: 'money_boost', duration: 43200000 },
-            boost_click:  { type: 'click_boost', bonus: 5 },
+            boost_click: { type: 'click_boost', bonus: 5 },
             boost_click2: { type: 'click_boost', bonus: 15 },
             boost_click3: { type: 'click_boost', bonus: 50 }
         };
@@ -3697,7 +3714,7 @@ class ClickerGame {
             this.inventoryGrid.appendChild(skinCard);
         });
     }
-    
+
     async equipSkin(skinId) {
         this.userData.currentSkin = skinId;
         if (this.clickIcon) this.clickIcon.src = this.skinsData[skinId].image;
@@ -3710,7 +3727,7 @@ class ClickerGame {
         if (this.clickIcon) { this.clickIcon.style.transform = 'scale(0.8)'; setTimeout(() => { if (this.clickIcon) this.clickIcon.style.transform = 'scale(1)'; }, 200); }
         this.showToast(`★ Экипирован скин: ${this.skinsData[skinId].name}${multiplier > 1 ? ` (x${multiplier})` : ''}`, 'success');
     }
-    
+
     // Карта множителей скинов: раньше объект создавался заново на каждый клик и
     // на каждую итерацию автокликера — теперь создаётся один раз.
     getSkinMultipliers() {
@@ -3764,9 +3781,9 @@ class ClickerGame {
             }
         }, 1000);
     }
-    
+
     restartAutoClicker() { this.startAutoClicker(); }
-    
+
     startPlaytimeTracker() {
         this.playtimeInterval = setInterval(() => {
             if (this.isLoaded) {
@@ -3777,7 +3794,7 @@ class ClickerGame {
             }
         }, 1000);
     }
-    
+
     updatePlaytimeDisplay() {
         if (!this.playtimeSpan) return;
         const hours = Math.floor(this.userData.playtime / 3600);
@@ -3785,7 +3802,7 @@ class ClickerGame {
         const seconds = this.userData.playtime % 60;
         this.playtimeSpan.textContent = `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
     }
-    
+
     async showPlayerProfile(playerId, playerName) {
         const modal = document.getElementById('playerProfileModal');
         if (!modal) return;
@@ -3830,7 +3847,7 @@ class ClickerGame {
             modal.onclick = (e) => { if (e.target === modal) modal.classList.remove('active'); };
         } catch (error) { console.error(error); this.showToast('❌ Ошибка загрузки профиля', 'error'); }
     }
-    
+
     // ===== ТАБЛИЦА ЛИДЕРОВ =====
     // Пересобрана: пять метрик (клики, деньги, дилики, время, сезон),
     // подиум топ-3, поиск по игроку, отдельная плашка своей позиции,
@@ -4444,12 +4461,12 @@ class ClickerGame {
         console.warn('Не удалось получить список игроков | адрес базы:', this._dbBaseUrl());
         return [];
     }
-    
+
     formatLeaderboardValue(value, type) {
         if (type === 'playtime') { const hours = Math.floor(value / 3600); const minutes = Math.floor((value % 3600) / 60); return `${hours}ч ${minutes}м`; }
-        return value.toLocaleString();
+        return this.formatNumber(value);
     }
-    
+
     // Обновление интерфейса с кэшем значений: в DOM пишем только то, что реально
     // изменилось. Раньше на каждый клик выполнялось 4× toLocaleString() и ~8 записей
     // в DOM, даже если числа те же. Метод синхронный — раньше он был async без await,
@@ -4501,7 +4518,7 @@ class ClickerGame {
         const profileTab = document.getElementById('profile');
         if (profileTab && profileTab.classList.contains('active')) this.updateProfile();
     }
-    
+
     // Сохранение в Firebase с коалесценцией: раньше одна полная запись всего профиля
     // уходила в базу НА КАЖДЫЙ КЛИК (при 10 кликах/с — 10 записей/с). Теперь изменения
     // собираются и отправляются не чаще раза в 2 секунды, плюс принудительный сброс
@@ -4576,7 +4593,7 @@ class ClickerGame {
             this._scheduleSaveRetry();
         }
     }
-    
+
     async logout() {
         if (this.bubbleFrame) cancelAnimationFrame(this.bubbleFrame);
         if (this._bubbleIdleTimer) clearTimeout(this._bubbleIdleTimer);
@@ -4593,7 +4610,7 @@ class ClickerGame {
         localStorage.removeItem('userId');
         window.location.href = 'register.html';
     }
-    
+
     createBubble() {
         // Раньше здесь был querySelectorAll('.bubble') на каждое создание пузыря —
         // полный обход DOM. Теперь считаем собственные ссылки.
@@ -4616,7 +4633,7 @@ class ClickerGame {
             if (this._bubbleCount > 0) this._bubbleCount--;
         }, duration * 1000);
     }
-    
+
     startBubbles() {
         // Пузыри создаются в простое: rAF-цикл, который раньше крутился постоянно
         // (60 вызовов в секунду ради одного пузыря раз в 2.5 с), больше не нужен.
@@ -4633,7 +4650,7 @@ class ClickerGame {
         if (this._bubbleIdleTimer) clearTimeout(this._bubbleIdleTimer);
         this._bubbleIdleTimer = setTimeout(tick, bubbleInterval);
     }
-    
+
     checkAchievements() {
         if (!this.userData.completedAchievements) this.userData.completedAchievements = [];
         let newAchievementUnlocked = false;
@@ -4650,15 +4667,15 @@ class ClickerGame {
         });
         if (newAchievementUnlocked) { this.saveGame(); this.updateUI(); if (document.getElementById('profile')?.classList.contains('active')) this.updateProfile(); }
     }
-    
+
     updateProfile() {
         if (!this.profileUsername) return;
         const displayName = this.userData.settings?.displayName || this.userData.username;
         this.profileUsername.textContent = displayName;
         this.profileLevel.textContent = this.userData.seasonLevel;
-        this.profileClicks.textContent = this.userData.clicks.toLocaleString();
-        this.profileMoney.textContent = this.userData.money.toLocaleString();
-        this.profileDilicks.textContent = this.userData.dilicks.toLocaleString();
+        this.profileClicks.textContent = this.formatNumber(this.userData.clicks);
+        this.profileMoney.textContent = this.formatNumber(this.userData.money);
+        this.profileDilicks.textContent = this.formatNumber(this.userData.dilicks);
         const hours = Math.floor(this.userData.playtime / 3600);
         const minutes = Math.floor((this.userData.playtime % 3600) / 60);
         this.profilePlaytime.textContent = `${hours}ч ${minutes}м`;
@@ -4667,7 +4684,7 @@ class ClickerGame {
         this.updateSkinStats();
         this.updateStreakBadges();
     }
-    
+
     renderAchievements() {
         if (!this.achievementsGrid) return;
         this.achievementsGrid.innerHTML = '';
@@ -4680,10 +4697,10 @@ class ClickerGame {
             this.achievementsGrid.appendChild(card);
         });
     }
-    
+
     calculateAchievementProgress(achievement) {
         if (this.userData.completedAchievements?.includes(achievement.id)) return 100;
-        switch(achievement.id) {
+        switch (achievement.id) {
             case 'firstClick': return Math.min(100, (this.userData.clicks / 1) * 100);
             case 'clicker100': return Math.min(100, (this.userData.clicks / 100) * 100);
             case 'clicker1000': return Math.min(100, (this.userData.clicks / 1000) * 100);
@@ -4705,7 +4722,7 @@ class ClickerGame {
             default: return 0;
         }
     }
-    
+
     showAchievementNotification(achievement) {
         const notification = document.createElement('div');
         notification.className = 'achievement-notification';
@@ -4717,7 +4734,7 @@ class ClickerGame {
         setTimeout(() => notification.classList.add('show'), 100);
         setTimeout(() => { notification.classList.remove('show'); setTimeout(() => notification.remove(), 300); }, 3000);
     }
-    
+
     updateSkinStats() {
         if (!this.ownedSkinsList) return;
         const totalSkins = Object.keys(this.skinsData).length;
@@ -4742,7 +4759,7 @@ class ClickerGame {
             }
         });
     }
-    
+
     activatePromocode() {
         if (!this.promocodeInput) return;
         const code = this.promocodeInput.value.trim().toUpperCase();
@@ -4752,8 +4769,8 @@ class ClickerGame {
         if (promocode.expiryDate && Date.now() > promocode.expiryDate) { this.showPromocodeMessage('Срок истек', 'error'); return; }
         if (this.userData.activatedPromocodes && this.userData.activatedPromocodes.includes(code)) { this.showPromocodeMessage('Уже активировали', 'error'); return; }
         let rewardMessage = '';
-        if (promocode.reward.money > 0) { this.userData.money += promocode.reward.money; rewardMessage += `+${promocode.reward.money.toLocaleString()} ${this.getMoneyIcon()} `; }
-        if (promocode.reward.dilicks > 0) { this.userData.dilicks += promocode.reward.dilicks; rewardMessage += `+${promocode.reward.dilicks.toLocaleString()} ${this.getDilicksIcon()} `; }
+        if (promocode.reward.money > 0) { this.userData.money += promocode.reward.money; rewardMessage += `+${this.formatNumber(promocode.reward.money)} ${this.getMoneyIcon()} `; }
+        if (promocode.reward.dilicks > 0) { this.userData.dilicks += promocode.reward.dilicks; rewardMessage += `+${this.formatNumber(promocode.reward.dilicks)} ${this.getDilicksIcon()} `; }
         if (promocode.reward.skin) {
             const skinId = promocode.reward.skin;
             if (this.skinsData[skinId] && !this.userData.inventory.includes(skinId)) { this.userData.inventory.push(skinId); rewardMessage += `+скин "${this.skinsData[skinId].name}" ★`; }
@@ -4763,7 +4780,7 @@ class ClickerGame {
         this.userData.activatedPromocodes.push(code);
         if (!this.userData.promocodesHistory) this.userData.promocodesHistory = [];
         const now = new Date();
-        const dateStr = `${now.getDate().toString().padStart(2,'0')}.${(now.getMonth()+1).toString().padStart(2,'0')}.${now.getFullYear()}`;
+        const dateStr = `${now.getDate().toString().padStart(2, '0')}.${(now.getMonth() + 1).toString().padStart(2, '0')}.${now.getFullYear()}`;
         this.userData.promocodesHistory.push({ code, reward: promocode.reward, date: dateStr, timestamp: Date.now() });
         this.saveGame();
         this.updateUI();
@@ -4774,14 +4791,14 @@ class ClickerGame {
         this.promocodeInput.value = '';
         this.checkAchievements();
     }
-    
+
     showPromocodeMessage(text, type) {
         if (!this.promocodeMessage) return;
         this.promocodeMessage.innerHTML = text;
         this.promocodeMessage.className = 'promocode-message ' + type;
         setTimeout(() => { if (this.promocodeMessage) { this.promocodeMessage.innerHTML = ''; this.promocodeMessage.className = 'promocode-message'; } }, 3000);
     }
-    
+
     updatePromocodesList() {
         if (!this.promocodesList) return;
         this.promocodesList.innerHTML = '';
@@ -4792,8 +4809,8 @@ class ClickerGame {
             const item = document.createElement('div');
             item.className = 'promocode-item';
             const rewardParts = [];
-            if (promocode.reward.money > 0) rewardParts.push(`${this.getMoneyIcon()} +${promocode.reward.money.toLocaleString()}`);
-            if (promocode.reward.dilicks > 0) rewardParts.push(`${this.getDilicksIcon()} +${promocode.reward.dilicks.toLocaleString()}`);
+            if (promocode.reward.money > 0) rewardParts.push(`${this.getMoneyIcon()} +${this.formatNumber(promocode.reward.money)}`);
+            if (promocode.reward.dilicks > 0) rewardParts.push(`${this.getDilicksIcon()} +${this.formatNumber(promocode.reward.dilicks)}`);
             if (promocode.reward.skin) rewardParts.push(`★ +скин`);
             item.innerHTML = `<div class="promocode-code">${promocode.code}</div><div class="promocode-reward">${rewardParts.join(' ')}</div>`;
             item.addEventListener('click', () => { if (this.promocodeInput) { this.promocodeInput.value = promocode.code; this.promocodeInput.focus(); } });
@@ -4801,7 +4818,7 @@ class ClickerGame {
         });
         if (this.promocodesList.children.length === 0) { const empty = document.createElement('div'); empty.className = 'empty-history'; empty.textContent = 'Нет доступных промокодов'; this.promocodesList.appendChild(empty); }
     }
-    
+
     updatePromocodesHistory() {
         if (!this.promocodesHistory) return;
         this.promocodesHistory.innerHTML = '';
@@ -4812,21 +4829,21 @@ class ClickerGame {
             const historyItem = document.createElement('div');
             historyItem.className = 'history-item';
             const rewardParts = [];
-            if (item.reward.money > 0) rewardParts.push(`${this.getMoneyIcon()} +${item.reward.money.toLocaleString()}`);
-            if (item.reward.dilicks > 0) rewardParts.push(`${this.getDilicksIcon()} +${item.reward.dilicks.toLocaleString()}`);
+            if (item.reward.money > 0) rewardParts.push(`${this.getMoneyIcon()} +${this.formatNumber(item.reward.money)}`);
+            if (item.reward.dilicks > 0) rewardParts.push(`${this.getDilicksIcon()} +${this.formatNumber(item.reward.dilicks)}`);
             if (item.reward.skin) rewardParts.push(`★ +скин`);
             historyItem.innerHTML = `<div class="history-code">${item.code}</div><div class="history-reward">${rewardParts.join(' ')}</div><div class="history-date">${item.date}</div>`;
             this.promocodesHistory.appendChild(historyItem);
         });
     }
-    
+
     async checkCompensation() {
         if (this.userData.compensationReceived) return;
         const hasOldCollector = this.userData.completedAchievements && this.userData.completedAchievements.includes('skinCollector');
         const currentSkinCount = this.userData.inventory?.length || 0;
         if ((hasOldCollector || currentSkinCount >= 4) && !this.userData.compensationReceived) this.showCompensationDialog();
     }
-    
+
     showCompensationDialog() {
         if (this.compensationShown) return;
         this.compensationShown = true;
@@ -4841,7 +4858,7 @@ class ClickerGame {
         document.getElementById('claimCompensation').addEventListener('click', () => { this.claimCompensation(); modal.remove(); });
         document.getElementById('closeCompensation').addEventListener('click', () => { modal.remove(); });
     }
-    
+
     async claimCompensation() {
         this.userData.dilicks += 4500;
         this.userData.compensationReceived = true;
@@ -4849,7 +4866,7 @@ class ClickerGame {
         this.updateUI();
         this.showToast(`✔ +4500 ${this.getDilicksIcon()} получено!`, 'success');
     }
-    
+
     checkIfCreator() {
         const userId = localStorage.getItem('userId');
         const adminBtn = document.getElementById('adminLinkBtn');
@@ -4864,7 +4881,7 @@ class Settings {
     constructor(game) { this.game = game; this.init(); }
     init() { this.loadSettings(); this.setupEventListeners(); this.updateUI(); }
     loadSettings() {
-        if (!this.game.userData.settings) this.game.userData.settings = { displayName: this.game.userData.username, theme: 'dark', notifications: true, sound: true, animations: true, language: 'ru', performanceMode: false };
+        if (!this.game.userData.settings) this.game.userData.settings = { displayName: this.game.userData.username, theme: 'dark', notifications: true, sound: true, animations: true, language: 'ru', performanceMode: false, toastV2: false };
     }
     setupEventListeners() {
         const saveDisplayName = document.getElementById('saveDisplayName');
@@ -4879,6 +4896,8 @@ class Settings {
         if (soundEnabled) soundEnabled.addEventListener('change', (e) => { this.game.userData.settings.sound = e.target.checked; this.game.saveGame(); });
         const animationsEnabled = document.getElementById('animationsEnabled');
         if (animationsEnabled) animationsEnabled.addEventListener('change', (e) => { this.game.userData.settings.animations = e.target.checked; this.game.saveGame(); });
+        const toastV2Enabled = document.getElementById('toastV2Enabled');
+        if (toastV2Enabled) toastV2Enabled.addEventListener('change', (e) => { this.game.userData.settings.toastV2 = e.target.checked; this.game.saveGame(); });
         const languageSelect = document.getElementById('languageSelect');
         if (languageSelect) languageSelect.addEventListener('change', (e) => this.saveLanguage(e.target.value));
         const exportDataBtn = document.getElementById('exportDataBtn');
@@ -4891,6 +4910,30 @@ class Settings {
         if (deleteAccountBtn) deleteAccountBtn.addEventListener('click', () => this.confirmDeleteAccount());
         const checkUpdatesBtn = document.getElementById('checkUpdatesBtn');
         if (checkUpdatesBtn) checkUpdatesBtn.addEventListener('click', () => this.checkUpdates());
+        // Секрет: «Экспериментальное» открывается тремя кликами по версии.
+        const versionText = document.getElementById('appVersionText');
+        if (versionText) {
+            let taps = 0, tapTimer = null;
+            versionText.addEventListener('click', () => {
+                taps++;
+                clearTimeout(tapTimer);
+                tapTimer = setTimeout(() => { taps = 0; }, 1200);
+                if (taps >= 3) {
+                    taps = 0;
+                    clearTimeout(tapTimer);
+                    this.unlockExperimental();
+                }
+            });
+        }
+    }
+
+    unlockExperimental() {
+        const card = document.getElementById('experimentalCard');
+        if (!card) return;
+        card.style.display = '';
+        // Синхронизируем тумблеры (карточка была скрыта при первичной инициализации).
+        if (window.syncLiquidToggles) window.syncLiquidToggles();
+        this.game.showToast('🧪 Экспериментальное разблокировано', 'success');
     }
     updateUI() {
         const displayNameInput = document.getElementById('displayName');
@@ -4905,6 +4948,8 @@ class Settings {
         if (soundEnabled) soundEnabled.checked = this.game.userData.settings.sound !== false;
         const animationsEnabled = document.getElementById('animationsEnabled');
         if (animationsEnabled) animationsEnabled.checked = this.game.userData.settings.animations !== false;
+        const toastV2Enabled = document.getElementById('toastV2Enabled');
+        if (toastV2Enabled) toastV2Enabled.checked = this.game.userData.settings.toastV2 === true;
         const languageSelect = document.getElementById('languageSelect');
         if (languageSelect) languageSelect.value = this.game.userData.settings.language || 'ru';
         const perfCheckbox = document.getElementById('performanceMode');
@@ -4963,7 +5008,7 @@ class Settings {
             const link = document.createElement('a');
             link.href = url;
             const date = new Date();
-            link.download = `dilic_clicker_${date.getFullYear()}-${(date.getMonth()+1).toString().padStart(2,'0')}-${date.getDate().toString().padStart(2,'0')}.json`;
+            link.download = `dilic_clicker_${date.getFullYear()}-${(date.getMonth() + 1).toString().padStart(2, '0')}-${date.getDate().toString().padStart(2, '0')}.json`;
             document.body.appendChild(link);
             link.click();
             document.body.removeChild(link);
@@ -5035,7 +5080,7 @@ class Settings {
         localStorage.clear();
         window.location.href = 'register.html';
     }
-    checkUpdates() { this.game.showToast('🔄 Установлена последняя версия 0.0.4 BETA', 'info'); }
+    checkUpdates() { this.game.showToast('🔄 Установлена последняя версия 0.1.0 BETA', 'info'); }
     showModal(title, message, onConfirm) {
         const oldModal = document.querySelector('.modal-overlay');
         if (oldModal) oldModal.remove();
@@ -5075,7 +5120,7 @@ class WheelOfFortune {
         // адреса у части игроков блокируются, и иконка не отображалась.
         this.DILICKS_ICON_REMOTE = GAME_REMOTE_ICONS.dilicks;
         this.DILICKS_ICON = GAME_LOCAL_ICONS.dilicks;
-        
+
         this.SKIN_ID = 'wheel_dragon_skin';
         this.GHOST_SKIN_ID = 'wheel_ghost_skin';
         // Пропуск анимации — платная функция: 25 000 диликов на 30 дней.
@@ -5228,12 +5273,12 @@ class WheelOfFortune {
     buySkip() {
         if (this.skipActive()) return;
         if (this.game.userData.dilicks < this.SKIP_COST) {
-            this.game.showToast(`❌ Недостаточно диликов! Нужно: ${this.SKIP_COST.toLocaleString()} ${this.game.getDilicksIcon()}`, 'error');
+            this.game.showToast(`❌ Недостаточно диликов! Нужно: ${this.game.formatNumber(this.SKIP_COST)} ${this.game.getDilicksIcon()}`, 'error');
             return;
         }
         this.game.userData.dilicks -= this.SKIP_COST;
         this.game.userData.wheelSkipUntil = Date.now() + this.SKIP_DURATION;
-        this.balanceSpan.textContent = this.game.userData.dilicks.toLocaleString();
+        this.balanceSpan.textContent = this.game.formatNumber(this.game.userData.dilicks);
         this.game.updateUI();
         this.game.saveGame(true);
         this.updateSkipBtn();
@@ -5356,7 +5401,7 @@ class WheelOfFortune {
             return;
         }
         this.game.userData.dilicks -= this.SPIN_COST;
-        this.balanceSpan.textContent = this.game.userData.dilicks.toLocaleString();
+        this.balanceSpan.textContent = this.game.formatNumber(this.game.userData.dilicks);
         this.game.updateUI();
         this.game.saveGame();
         // Замораживаем набор секторов до конца анимации: если обнову
@@ -5458,15 +5503,15 @@ class WheelOfFortune {
             }
         } else if (prize.type === 'money') {
             this.game.userData.money += prize.value;
-            resultHTML = `<span>+${prize.value.toLocaleString()}</span><img src="${this.MONEY_ICON}" class="wheel-result-icon">`;
-            this.game.showToast(`+${prize.value.toLocaleString()} ${this.game.getMoneyIcon()}`, 'success');
+            resultHTML = `<span>+${this.game.formatNumber(prize.value)}</span><img src="${this.MONEY_ICON}" class="wheel-result-icon">`;
+            this.game.showToast(`+${this.game.formatNumber(prize.value)} ${this.game.getMoneyIcon()}`, 'success');
         } else {
             this.game.userData.dilicks += prize.value;
-            resultHTML = `<span>+${prize.value.toLocaleString()}</span><img src="${this.DILICKS_ICON}" class="wheel-result-icon">`;
-            this.game.showToast(`+${prize.value.toLocaleString()} ${this.game.getDilicksIcon()}`, 'success');
+            resultHTML = `<span>+${this.game.formatNumber(prize.value)}</span><img src="${this.DILICKS_ICON}" class="wheel-result-icon">`;
+            this.game.showToast(`+${this.game.formatNumber(prize.value)} ${this.game.getDilicksIcon()}`, 'success');
         }
         this.resultDisplay.innerHTML = resultHTML;
-        this.balanceSpan.textContent = this.game.userData.dilicks.toLocaleString();
+        this.balanceSpan.textContent = this.game.formatNumber(this.game.userData.dilicks);
         this.game.updateUI();
         this.game.updateInventory();
         this.game.saveGame();
@@ -5609,7 +5654,7 @@ function checkMaintenanceScreen() {
                     const hours = Math.floor(seconds / 3600);
                     const minutes = Math.floor((seconds % 3600) / 60);
                     const secs = seconds % 60;
-                    if (updateTimerDiv) { updateTimerDiv.textContent = `${hours.toString().padStart(2,'0')}:${minutes.toString().padStart(2,'0')}:${secs.toString().padStart(2,'0')}`; updateTimerDiv.style.display = 'block'; }
+                    if (updateTimerDiv) { updateTimerDiv.textContent = `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`; updateTimerDiv.style.display = 'block'; }
                     const total = data.duration || 3600;
                     const progress = ((total - seconds) / total) * 100;
                     if (updateProgressBar) updateProgressBar.style.width = Math.max(0, Math.min(100, progress)) + '%';
@@ -5629,7 +5674,7 @@ function checkMaintenanceScreen() {
                         const hours = Math.floor(remaining / 3600);
                         const minutes = Math.floor((remaining % 3600) / 60);
                         const seconds = remaining % 60;
-                        if (timerDiv) timerDiv.textContent = `${hours.toString().padStart(2,'0')}:${minutes.toString().padStart(2,'0')}:${seconds.toString().padStart(2,'0')}`;
+                        if (timerDiv) timerDiv.textContent = `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
                         const total = data.duration || 3600;
                         const progress = ((total - remaining) / total) * 100;
                         if (progressBar) progressBar.style.width = progress + '%';

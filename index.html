@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="ru">
 
 <head>
@@ -6,7 +6,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
     <title>Dilic Clicker - Игра с кликерами</title>
     <!-- ?v= — сброс кеша: Telegram Desktop подолгу держит старые style.css и script.js -->
-    <link rel="stylesheet" href="style.css?v=0.1.61">
+    <link rel="stylesheet" href="style.css?v=0.1.65">
+    <link rel="stylesheet" href="liquid-kit.css?v=0.1.20">
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
@@ -249,7 +250,7 @@
                     <div class="admin-command-group">
                         <div class="admin-command">/start event halloween &lt;дней&gt;</div>
                         <div class="admin-input-group">
-                            <input type="number" id="uraganDays" placeholder="дней" value="7">
+                            <input type="number" id="uraganDays" class="glass-input" placeholder="дней" value="7">
                             <button class="admin-execute-btn" data-command="start_halloween">ЗАПУСТИТЬ</button>
                         </div>
                     </div>
@@ -272,7 +273,7 @@
                     <div class="admin-command-group">
                         <div class="admin-command">/start event wheel &lt;дней&gt;</div>
                         <div class="admin-input-group">
-                            <input type="number" id="wheelDays" placeholder="дней" value="150">
+                            <input type="number" id="wheelDays" class="glass-input" placeholder="дней" value="150">
                             <button class="admin-execute-btn" data-command="start_wheel">ЗАПУСТИТЬ</button>
                         </div>
                     </div>
@@ -283,7 +284,7 @@
                     <div class="admin-command-group">
                         <div class="admin-command">/set spin cost &lt;цена&gt;</div>
                         <div class="admin-input-group">
-                            <input type="number" id="spinCostInput" placeholder="цена" value="2500">
+                            <input type="number" id="spinCostInput" class="glass-input" placeholder="цена" value="2500">
                             <button class="admin-execute-btn" data-command="set_spin_cost">УСТАНОВИТЬ</button>
                         </div>
                     </div>
@@ -629,39 +630,6 @@
                                     id="changePasswordBtn">Изменить</button></div>
                         </div>
                         <div class="settings-card glass-card liquid-glass">
-                            <h3>⚡ Производительность</h3>
-                            <div class="settings-field"><label>🎮 Режим экономии</label>
-                                <div class="settings-checkbox"><input type="checkbox" id="performanceMode">
-                                    <div class="lg-track" data-toggle-for="performanceMode" role="switch"
-                                        aria-label="Режим экономии">
-                                        <div class="knob"><span class="gloss"></span><span class="top-glow"></span><span
-                                                class="lens"></span><span class="inner-shadow"></span><span
-                                                class="ripple-layer"></span></div>
-                                    </div><label for="performanceMode">Эко-режим</label>
-                                </div>
-                            </div>
-                            <div class="settings-field"><label>🔊 Звук</label>
-                                <div class="settings-checkbox"><input type="checkbox" id="soundEnabled" checked>
-                                    <div class="lg-track" data-toggle-for="soundEnabled" role="switch"
-                                        aria-label="Звук">
-                                        <div class="knob"><span class="gloss"></span><span class="top-glow"></span><span
-                                                class="lens"></span><span class="inner-shadow"></span><span
-                                                class="ripple-layer"></span></div>
-                                    </div><label for="soundEnabled">Звук</label>
-                                </div>
-                            </div>
-                            <div class="settings-field"><label>🎬 Анимации</label>
-                                <div class="settings-checkbox"><input type="checkbox" id="animationsEnabled" checked>
-                                    <div class="lg-track" data-toggle-for="animationsEnabled" role="switch"
-                                        aria-label="Анимации">
-                                        <div class="knob"><span class="gloss"></span><span class="top-glow"></span><span
-                                                class="lens"></span><span class="inner-shadow"></span><span
-                                                class="ripple-layer"></span></div>
-                                    </div><label for="animationsEnabled">Анимации</label>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="settings-card glass-card liquid-glass">
                             <h3>💾 Управление данными</h3>
                             <div class="settings-field"><label>📊 Резервная копия</label>
                                 <div style="display: flex; gap: 10px; flex-wrap: wrap;"><button
@@ -677,14 +645,43 @@
                             </div>
                         </div>
                         <div class="settings-card glass-card liquid-glass">
+                            <h3>⚡ Производительность</h3>
+                            <div class="settings-field"><label>🎮 Режим экономии</label>
+                                <div class="settings-checkbox"><input type="checkbox" id="performanceMode">
+                                    <div class="lg-track" data-toggle-for="performanceMode" role="switch"
+                                        aria-label="Режим экономии">
+                                        <div class="knob"><span class="gloss"></span><span class="top-glow"></span><span
+                                                class="lens"></span><span class="inner-shadow"></span><span
+                                                class="ripple-layer"></span></div>
+                                    </div><label for="performanceMode">Эко-режим</label>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="settings-card glass-card liquid-glass">
                             <h3>ℹ️ О приложении</h3>
+
                             <div class="settings-field">
-                                <p><strong>Версия:</strong> 0.0.4 BETA</p>
+                                <p><strong>Версия:</strong> <span id="appVersionText"
+                                        style="cursor: pointer; user-select: none;">0.1.0 BETA</span></p>
                                 <p><strong>Разработчик:</strong> Dilic Team</p><button class="glass-btn liquid-glass"
                                     id="checkUpdatesBtn" style="width: 100%;">🔄 Проверить</button>
                             </div>
                         </div>
+                        <div class="settings-card glass-card liquid-glass" id="experimentalCard" style="display: none;">
+                            <h3>🧪 Экспериментальное</h3>
+                            <div class="settings-field"><label>💬 Toast V2</label>
+                                <div class="settings-checkbox"><input type="checkbox" id="toastV2Enabled">
+                                    <div class="lg-track" data-toggle-for="toastV2Enabled" role="switch"
+                                        aria-label="Toast V2">
+                                        <div class="knob"><span class="gloss"></span><span class="top-glow"></span><span
+                                                class="lens"></span><span class="inner-shadow"></span><span
+                                                class="ripple-layer"></span></div>
+                                    </div><label for="toastV2Enabled">V2</label>
+                                </div>
+                            </div>
+                        </div>
                     </div>
+
                 </div>
             </div>
 
@@ -993,7 +990,7 @@
                             <div class="wheel-prize-item skin-prize ghost-prize">
                                 <div class="wheel-prize-skin-content"><span class="wheel-prize-dot"
                                         style="background: #f5f5ff;"></span><span
-                                        class="wheel-prize-text"><strong>4.5%</strong> 👻 ПРИЗРАК x35</span></div>
+                                        class="wheel-prize-text"><strong>4.5%</strong> СКИН 👻 </span></div>
                                 <div class="wheel-skin-btn liquid-glass ghost-skin-btn" id="showGhostSkinBtn"
                                     data-skin-modal="ghostSkinModal" title="Посмотреть скин">?</div>
                             </div>
@@ -1161,7 +1158,8 @@
     <script async src="https://unpkg.com/lightweight-charts@4.1.0/dist/lightweight-charts.standalone.production.js"
         onload="window.__lwcReady&&window.__lwcReady()" onerror="window.__lwcFailed=1"></script>
     <script src="liquid-glass-toggle.js?v=0.1.47"></script>
-    <script src="script.js?v=0.1.50"></script>
+    <script src="liquid-kit.js?v=0.1.5"></script>
+    <script src="script.js?v=0.1.55"></script>
 
 </body>
 
